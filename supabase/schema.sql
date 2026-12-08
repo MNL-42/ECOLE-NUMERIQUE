@@ -140,3 +140,47 @@ body.projection .foot { display: none; }
 
 drop policy if exists members_insert on public.school_members;
 create policy members_insert on public.school_members for insert to authenticated with check(app.is_super() or (user_id=(select auth.uid()) and role='student' and status='active'));
+
+-- Réservation définitive du premier administrateur (même si son compte est supprimé).
+create table if not exists public.school_admin_bootstrap(
+ school_id uuid primary key references public.schools(id) on delete cascade,
+ claimed boolean not null default false,
+ claimed_user uuid references auth.users(id) on delete set null,
+ claimed_at timestamptz
+);
+alter table public.school_admin_bootstrap enable row level security;
+revoke all on public.school_admin_bootstrap from public,anon,authenticated;
+insert into public.school_admin_bootstrap(school_id,claimed)
+values('ed40fde5-b100-4222-a903-c0ae078ceb6c'::uuid,false)
+on conflict(school_id) do nothing;
+create or replace function app.on_new_user()
+returns trigger language plpgsql security definer set search_path=''
+as $$
+declare v_role text; v_claimed boolean;
+begin
+ insert into public.profiles(id,full_name) values(new.id,left(coalesce(new.raw_user_meta_data->>'full_name',''),80)) on conflict(id) do nothing;
+ perform pg_advisory_xact_lock(hashtextextended('school-admin-ed40fde5-b100-4222-a903-c0ae078ceb6c',0));
+ select claimed into v_claimed from public.school_admin_bootstrap where school_id='ed40fde5-b100-4222-a903-c0ae078ceb6c'::uuid for update;
+ if coalesce(v_claimed,false)=false then
+  v_role:='school_admin';
+  update public.school_admin_bootstrap set claimed=true,claimed_user=new.id,claimed_at=now() where school_id='ed40fde5-b100-4222-a903-c0ae078ceb6c'::uuid;
+ else v_role:='student'; end if;
+ insert into public.school_members(school_id,user_id,role,status,email) values('ed40fde5-b100-4222-a903-c0ae078ceb6c'::uuid,new.id,v_role,'active',lower(new.email)) on conflict do nothing;
+ return new;
+end $$;
+create or replace function app.guard_single_school_admin()
+returns trigger language plpgsql security definer set search_path=''
+as $$
+declare v_claimed boolean; v_claimant uuid;
+begin
+ if new.school_id='ed40fde5-b100-4222-a903-c0ae078ceb6c'::uuid and new.role='school_admin' then
+  select claimed,claimed_user into v_claimed,v_claimant from public.school_admin_bootstrap where school_id=new.school_id for update;
+  if coalesce(v_claimed,false)=false or v_claimant is distinct from new.user_id then raise exception 'administrateur_unique_deja_reserve'; end if;
+ end if;
+ return new;
+end $$;
+drop trigger if exists enforce_single_school_admin on public.school_members;
+create trigger enforce_single_school_admin before insert or update of role,school_id,user_id on public.school_members for each row execute function app.guard_single_school_admin();
+revoke all on function public.bootstrap_school_member(uuid,text) from public,anon,authenticated,service_role;
+revoke all on function public.add_school_admin(uuid,text) from public,anon,authenticated;
+revoke all on function public.set_member_role(uuid,text) from public,anon,authenticated;
