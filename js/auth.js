@@ -119,8 +119,8 @@ async function createAccount(body) {
   return false;
 }
 const makeHandle = (name) => {
-  const base = String(name).normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\\.|\\.$/g, '').slice(0, 22) || 'membre';
-  return `${base}.${crypto.randomUUID().replace(/-/g, '').slice(0, 7)}`;
+  const base = String(name).normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '').slice(0, 22) || 'membre';
+  return base + '.' + crypto.randomUUID().replace(/-/g, '').slice(0, 7);
 };
 
 export async function signUp({ password, full_name, requested_role = 'student', requested_details = '' }) {
