@@ -43,7 +43,11 @@ export async function members(ctx) {
   const reload = async () => { try { await load(); draw(); } catch { /* ignoré */ } };
   ctx.el.querySelector('#s').addEventListener('input', debounce((e) => { f.term = e.target.value.trim().toLowerCase(); draw(); }, 150));
   ctx.el.querySelector('.chips').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) { f.tab = b.dataset.tab; draw(); } });
-  ctx.el.querySelector('#rows').addEventListener('change', async (e) => {\n    const sel=e.target.closest('[data-role]'); if(!sel)return; const target=rows.find(x=>x.id===sel.dataset.role); if(!target||target.role==='school_admin')return;\n    const {error}=await db.from('school_members').update({role:sel.value}).eq('id',target.id); if(error){toast(friendly(error),'bad');return reload();} toast('Rôle mis à jour.','ok'); reload();\n  });\n  ctx.el.querySelector('#rows').addEventListener('click', async (e) => {
+  ctx.el.querySelector('#rows').addEventListener('change', async (e) => {
+    const sel=e.target.closest('[data-role]'); if(!sel)return; const target=rows.find(x=>x.id===sel.dataset.role); if(!target||target.role==='school_admin')return;
+    const {error}=await db.from('school_members').update({role:sel.value}).eq('id',target.id); if(error){toast(friendly(error),'bad');return reload();} toast('Rôle mis à jour.','ok'); reload();
+  });
+  ctx.el.querySelector('#rows').addEventListener('click', async (e) => {
     const all = e.target.closest('#all');
     if (all) return busy(all, async () => {
       const { error } = await db.from('school_members').update({ status: 'active' }).eq('school_id', schoolId()).eq('status', 'pending');
