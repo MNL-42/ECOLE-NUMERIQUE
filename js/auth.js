@@ -130,10 +130,12 @@ export async function signUp({ password, full_name, requested_role = 'student', 
   const done = await createAccount({ email, password, full_name, requested_role: requested });
   if (!done) throw new Error('creation_impossible');
   await signIn(login_handle, password);
+  const { data: current } = await db.auth.getUser();
+  if (!current?.user?.id) throw new Error('connexion_impossible');
   const { error } = await db.from('profiles').update({
     login_handle,
     requested_details: String(requested_details || '').trim().slice(0, 500)
-  }).eq('id', S.user.id);
+  }).eq('id', current.user.id);
   if (error) throw error;
   return { loginHandle: login_handle };
 }
