@@ -37,7 +37,7 @@ export async function members(ctx) {
   };
   mount(ctx.el, html`<div class="page narrow"><h1>Membres</h1><p class="muted">Manassé Ntambwa est l’unique administrateur. Les demandes de professeur et de parent restent en attente jusqu’à sa validation.</p>
     <section class="card col"><h3>Partager les liens d’inscription</h3><p class="muted small">Chaque lien ouvre directement le formulaire avec le bon profil déjà sélectionné.</p><div class="row wrap"><button class="btn small" data-share="student">${ic('copy')}Lien élève</button><button class="btn small" data-share="parent">${ic('copy')}Lien parent</button><button class="btn small" data-share="teacher">${ic('copy')}Lien professeur</button></div></section>
-    <div class="input-icon">${ic('search')}<input class="input" id="s" type="search" placeholder="Rechercher un nom ou un e-mail…" aria-label="Rechercher un membre"></div>
+    <div class="input-icon">${ic('search')}<input class="input" id="s" type="search" placeholder="Rechercher un nom ou un identifiant…" aria-label="Rechercher un membre"></div>
     <div class="chips">${[['pending', 'À valider'], ['all', 'Tous'], ['student', 'Élèves'], ['teacher', 'Professeurs'], ['parent', 'Parents'], ['school_admin', 'Administrateurs'], ['suspended', 'Suspendus']].map(([k, l]) => html`<button class="chip" data-tab="${k}">${l}<span class="n"></span></button>`)}</div><div id="rows"></div></div>`);
   draw();
   ctx.el.querySelectorAll('[data-share]').forEach((b) => b.addEventListener('click', async () => {
