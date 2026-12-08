@@ -23,6 +23,7 @@ export async function list(ctx){
     <div class="row between"><span class="badge info">${cats.find(c=>c[0]===r.category)?.[1]||'Émission'}</span><span class="muted small">${new Date(r.created_at).toLocaleDateString('fr-FR')}</span></div>
     <h2 style="font-size:1.05rem">${r.title}</h2><p class="muted">${r.summary||''}</p>
     ${r.media_type==='audio'&&u?html`<audio controls preload="none" style="width:100%" src="${u}"></audio>`:''}
+    ${r.image_path?html`<img src="${urlFor(r.image_path)}" alt="Illustration de ${r.title}" loading="lazy" style="width:100%;max-height:22rem;object-fit:cover;border-radius:var(--r-m)">`:''}
     ${r.media_type==='video'&&u?html`<video controls playsinline preload="metadata" style="width:100%;border-radius:var(--r-m)" src="${u}"></video>`:''}
     ${r.external_url?html`<a class="btn small" href="${r.external_url}" target="_blank" rel="noopener noreferrer">Ouvrir le média</a>`:''}
     ${staff()?html`<button class="btn small outline-danger" data-delete="${r.id}">${ic('trash-2')}Supprimer</button>`:''}
@@ -46,6 +47,7 @@ function addEpisode(done){
     <div class="grid c2"><div class="field"><label for="category">Rubrique</label><select class="input" id="category" name="category">${cats.map(([v,l])=>html`<option value="${v}">${l}</option>`)}</select></div>
     <div class="field"><label for="kind">Format</label><select class="input" id="kind" name="kind"><option value="audio">Audio</option><option value="video">Vidéo</option><option value="article">Article</option></select></div></div>
     <div class="field" id="media-field"><label for="media">Fichier audio ou vidéo (50 Mo maximum)</label><input class="input" id="media" name="media" type="file" accept="audio/*,video/mp4,video/webm"></div>
+    <div class="field"><label for="image">Image d’illustration (facultatif, 10 Mo maximum)</label><input class="input" id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp"></div>
     <div class="field"><label for="url">Lien externe facultatif (https)</label><input class="input" id="url" name="url" type="url" placeholder="https://"></div>
     <div class="row wrap" style="justify-content:flex-end"><button class="btn" type="button" data-close>Annuler</button><button class="btn primary" type="submit">Publier</button></div>
   </form>`);
@@ -53,21 +55,25 @@ function addEpisode(done){
   f.elements.kind.addEventListener('change',()=>{s.el.querySelector('#media-field').hidden=f.elements.kind.value==='article';});
   s.el.addEventListener('click',e=>{if(e.target.closest('[data-close]'))s.close();});
   f.addEventListener('submit',async e=>{
-    e.preventDefault();const d=formData(f),file=f.elements.media.files?.[0]||null;
+    e.preventDefault();const d=formData(f),file=f.elements.media.files?.[0]||null,image=f.elements.image.files?.[0]||null;
     if(!d.title?.trim())return toast('Ajoutez un titre.');
     if(d.url&&!/^https:\/\//i.test(d.url))return toast('Le lien doit commencer par https://');
     if(d.kind!=='article'&&!file)return toast('Choisissez un fichier audio ou vidéo.');
     if(file&&file.size>50*1024*1024)return toast('Le fichier dépasse 50 Mo.');
+    if(image&&image.size>10*1024*1024)return toast('L’image dépasse 10 Mo.');
+    if(image&&!image.type.startsWith('image/'))return toast('Choisissez une image JPG, PNG ou WebP.');
     if(file&&d.kind==='audio'&&!file.type.startsWith('audio/'))return toast('Choisissez un fichier audio.');
     if(file&&d.kind==='video'&&!file.type.startsWith('video/'))return toast('Choisissez une vidéo.');
     await busy(f.querySelector('[type=submit]'),async()=>{
-      let path=null;
+      let path=null,imagePath=null;
       try{
-        if(file){const clean=file.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100);path=schoolId()+'/'+Date.now()+'-'+clean;const {error:up}=await db.storage.from('radio-ombosco').upload(path,file,{upsert:false,contentType:file.type});if(up)throw up;}
-        const {error}=await db.from('radio_episodes').insert({school_id:schoolId(),title:d.title.trim(),summary:(d.summary||'').trim(),category:d.category,media_type:d.kind,media_path:path,external_url:d.url||null,published:true,author_id:S.user.id});
-        if(error){if(path)await db.storage.from('radio-ombosco').remove([path]);throw error;}
+        const prefix=schoolId()+'/'+Date.now()+'-';
+        if(file){const clean=file.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100);path=prefix+clean;const {error:up}=await db.storage.from('radio-ombosco').upload(path,file,{upsert:false,contentType:file.type});if(up)throw up;}
+        if(image){const clean=image.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100);imagePath=prefix+'image-'+clean;const {error:up}=await db.storage.from('radio-ombosco').upload(imagePath,image,{upsert:false,contentType:image.type});if(up)throw up;}
+        const {error}=await db.from('radio_episodes').insert({school_id:schoolId(),title:d.title.trim(),summary:(d.summary||'').trim(),category:d.category,media_type:d.kind,media_path:path,image_path:imagePath,external_url:d.url||null,published:true,author_id:S.user.id});
+        if(error){await db.storage.from('radio-ombosco').remove([path,imagePath].filter(Boolean));throw error;}
         s.close();await done();toast('Émission publiée.','ok');
-      }catch(err){toast(friendly(err),'bad');}
+      }catch(err){if(path||imagePath)await db.storage.from('radio-ombosco').remove([path,imagePath].filter(Boolean));toast(friendly(err),'bad');}
     });
   });
 }
