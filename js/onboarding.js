@@ -87,7 +87,6 @@ export async function signup(ctx) {
       <div class="field"><label for="nom">Nom complet</label><div class="input-icon">${ic('user')}<input class="input" id="nom" name="nom" autocomplete="name" required maxlength="80"></div></div>
       <div class="field" id="detailsbox" hidden><label for="details" id="detailslabel">Précisions</label><textarea class="input" id="details" name="details" rows="2" maxlength="500" placeholder=""></textarea><span class="hint" id="detailshint"></span></div>
       ${pwField('password', 'Mot de passe (8 caractères minimum)', 'new-password')}
-      ${pwField('password', 'Mot de passe (8 caractères minimum)', 'new-password')}
       <div class="field"><span class="label">Vous êtes</span>
         <div class="grid c2" role="radiogroup">${roles.map(([v, l, i], k) => html`<label class="option" style="cursor:pointer;min-height:3rem"><input type="radio" name="role" value="${v}" ${k === 0 ? raw('checked') : ''} style="accent-color:var(--accent)">${ic(i)}<span>${l}</span></label>`)}</div></div>
       <div class="field" id="schoolbox"><label for="ecole">Votre établissement</label><div class="input-icon">${ic('school')}<select class="input" id="ecole" name="ecole"><option value="">Chargement…</option></select></div>
@@ -118,7 +117,6 @@ export async function signup(ctx) {
     const d = formData(f); let bad = false;
     if ((d.password || '').length < 8) { setFieldError(f, 'password', 'Au moins 8 caractères.'); bad = true; }
     if (d.role !== 'parent' && !(d.details || '').trim()) { setFieldError(f, 'details', d.role === 'teacher' ? 'Indiquez les matières que vous enseignez.' : 'Indiquez votre classe.'); bad = true; }
-    if (!email_ok(d.email)) { setFieldError(f, 'email', 'Saisissez une adresse e-mail valide.'); bad = true; }
     if ((d.password || '').length < 8) { setFieldError(f, 'password', 'Au moins 8 caractères.'); bad = true; }
     if (d.role !== 'school_admin' && !d.ecole) { setFieldError(f, 'ecole', 'Choisissez votre établissement.'); bad = true; }
     if (bad) return;
@@ -127,7 +125,6 @@ export async function signup(ctx) {
         store.set('en.intent', JSON.stringify({ school: d.ecole, role: d.role }));
         const { loginHandle } = await A.signUp({ password: d.password, full_name: d.nom, requested_role: d.role, requested_details: d.details || '' });
         toast(`Compte créé. Votre identifiant est : ${loginHandle} — conservez-le pour vous connecter sur vos autres appareils.`, 'ok');
-        if (needsConfirmation) go(`/verifier-email?e=${encodeURIComponent(d.email)}`);
       } catch (err) {
         store.set('en.intent', null);
         toast(friendly(err), 'bad');
