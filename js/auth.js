@@ -105,9 +105,16 @@ const internalEmail = (handle) => `${String(handle).trim().toLowerCase()}@accoun
 
 export async function signIn(identifier, password) {
   const value = String(identifier || '').trim();
-  const email = value.includes('@') ? value.toLowerCase() : internalEmail(value);
-  const { error } = await db.auth.signInWithPassword({ email, password });
+  if (value.includes('@')) {
+    const { error } = await db.auth.signInWithPassword({ email: value.toLowerCase(), password });
+    if (error) throw error;
+    return;
+  }
+  const { data, error } = await db.functions.invoke('connexion-identifiant', { body: { identifier: value, password } });
   if (error) throw error;
+  if (!data?.access_token || !data?.refresh_token) throw new Error('identifiants_invalides');
+  const { error: sessionError } = await db.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token });
+  if (sessionError) throw sessionError;
 }
 // Compte créé et confirmé tout de suite par la fonction « inscription » ; repli sur l'inscription classique si elle est indisponible.
 async function createAccount(body) {
