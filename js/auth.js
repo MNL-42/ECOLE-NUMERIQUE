@@ -150,7 +150,7 @@ export async function clearLocal() {
 }
 
 export async function requestJoin(_schoolId, roleName) {
-  if (!['student','teacher','parent'].includes(roleName)) throw new Error('role_invalide');
+  if (roleName !== 'student') throw new Error('role_invalide');
   const { error } = await db.from('school_members').insert({ school_id: CONFIG.schoolId, user_id: S.user.id, role: roleName, status: roleName === 'teacher' ? 'pending' : 'active' });
   if (error) throw error;
   await refreshMembers();
