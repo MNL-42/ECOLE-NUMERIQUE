@@ -36,7 +36,7 @@ export async function loadContext() {
   ]);
   S.profile = profile || { id: uid, full_name: user.user_metadata?.full_name || '' };
   S.members = (members || []).map((m) => ({ ...m, schools: m.schools ? { ...m.schools, name: CONFIG.schoolName, city: CONFIG.schoolCity } : m.schools }));
-  S.isSuper = !!adminRow;
+  S.isSuper = false;
   const pick = () => {
     const wanted = store.get(`en.m.${uid}`) || store.get('en.ecole');
     const act = S.members.filter((m) => m.status === 'active');
@@ -82,7 +82,7 @@ export async function refreshProfile() {
   await loadAvatar(); emit();
 }
 export async function refreshMembers() {
-  const { data } = await db.from('school_members').select('*, schools(*)').eq('user_id', S.user.id).order('created_at');
+  const { data } = await db.from('school_members').select('*, schools(*)').eq('user_id', S.user.id).eq('school_id', CONFIG.schoolId).order('created_at');
   S.members = (data || []).map((m) => ({ ...m, schools: m.schools ? { ...m.schools, name: CONFIG.schoolName, city: CONFIG.schoolCity } : m.schools }));
   if (S.current) S.current = S.members.find((m) => m.id === S.current.id && m.status === 'active') || S.members.find((m) => m.status === 'active') || null;
   emit();
