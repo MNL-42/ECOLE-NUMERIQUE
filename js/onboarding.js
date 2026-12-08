@@ -78,10 +78,11 @@ async function fillSchools(select, selected, placeholder) {
 
 // ---------- Inscription ----------
 export async function signup(ctx) {
-  const roles = [['student', 'Élève', 'graduation-cap'], ['teacher', 'Professeur', 'pen-line'], ['parent', 'Parent', 'users']];
+  const roles = [['student', 'Élève', 'graduation-cap']];
   mount(ctx.el, wrap(html`
     ${brand('Créer votre compte')}
     ${banner('classe_souriante')}
+    <p class="card muted small">Le premier compte créé devient l’unique administrateur de l’Institut de la Gombe 2. Tous les comptes créés ensuite sont des comptes élèves. L’administrateur attribuera les autres accès depuis la gestion.</p>
     <form class="form card" id="f" novalidate>
       <div class="field"><label for="nom">Nom complet</label><div class="input-icon">${ic('user')}<input class="input" id="nom" name="nom" autocomplete="name" required maxlength="80"></div></div>
       <div class="field"><label for="email">Adresse e-mail</label><div class="input-icon">${ic('mail')}<input class="input" id="email" name="email" type="email" autocomplete="email" inputmode="email" required></div></div>
@@ -89,7 +90,7 @@ export async function signup(ctx) {
       <div class="field"><span class="label">Vous êtes</span>
         <div class="grid c2" role="radiogroup">${roles.map(([v, l, i], k) => html`<label class="option" style="cursor:pointer;min-height:3rem"><input type="radio" name="role" value="${v}" ${k === 0 ? raw('checked') : ''} style="accent-color:var(--accent)">${ic(i)}<span>${l}</span></label>`)}</div></div>
       <div class="field" id="schoolbox"><label for="ecole">Votre établissement</label><div class="input-icon">${ic('school')}<select class="input" id="ecole" name="ecole"><option value="">Chargement…</option></select></div>
-        <span class="hint" id="schoolhint">Vous entrez tout de suite dans l’établissement.</span></div>
+        <span class="hint" id="schoolhint">Le compte est automatiquement inscrit à l’Institut de la Gombe 2.</span></div>
       <div id="newbox" hidden><div class="field"><label for="sname">Nom de votre établissement</label><div class="input-icon">${ic('landmark')}<input class="input" id="sname" name="sname" maxlength="120" placeholder="Ex. Institut Lumumba"></div></div>
         <div class="field"><label for="scity">Ville</label><div class="input-icon">${ic('map-pin')}<input class="input" id="scity" name="scity" maxlength="80" placeholder="Ex. Kinshasa"></div></div></div>
       <button class="btn primary block" type="submit">Créer mon compte</button>
@@ -111,7 +112,7 @@ export async function signup(ctx) {
     if (bad) return;
     await busy(f.querySelector('[type=submit]'), async () => {
       try {
-        store.set('en.intent', JSON.stringify({ school: d.ecole, role: d.role }));
+        store.set('en.intent', JSON.stringify({ school: d.ecole, role: 'student' }));
         if (d.ecole) store.set('en.ecole', d.ecole);
         const { needsConfirmation } = await A.signUp({ email: d.email, password: d.password, full_name: d.nom });
         if (needsConfirmation) go(`/verifier-email?e=${encodeURIComponent(d.email)}`);
