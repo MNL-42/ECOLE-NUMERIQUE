@@ -78,11 +78,11 @@ async function fillSchools(select, selected, placeholder) {
 
 // ---------- Inscription ----------
 export async function signup(ctx) {
-  const roles = [['student', 'Élève', 'graduation-cap']];
+  const roles = [['student', 'Élève', 'graduation-cap'], ['teacher', 'Professeur', 'book-open'], ['parent', 'Parent', 'users']];
   mount(ctx.el, wrap(html`
     ${brand('Créer votre compte')}
     ${banner('classe_souriante')}
-    <p class="card muted small">Le premier compte créé devient l’unique administrateur de l’Institut de la Gombe 2. Tous les comptes créés ensuite sont des comptes élèves. L’administrateur attribuera les autres accès depuis la gestion.</p>
+    <p class="card muted small">Manassé Ntambwa est l’unique administrateur de l’Institut de la Gombe 2. Choisissez votre profil : les demandes de professeur et de parent doivent être validées par l’administration.</p>
     <form class="form card" id="f" novalidate>
       <div class="field"><label for="nom">Nom complet</label><div class="input-icon">${ic('user')}<input class="input" id="nom" name="nom" autocomplete="name" required maxlength="80"></div></div>
       <div class="field"><label for="email">Adresse e-mail</label><div class="input-icon">${ic('mail')}<input class="input" id="email" name="email" type="email" autocomplete="email" inputmode="email" required></div></div>
@@ -100,8 +100,9 @@ export async function signup(ctx) {
   const sel = f.elements.ecole;
   fillSchools(sel, store.get('en.ecole'), 'Choisir votre établissement');
   sel.addEventListener('schools', () => { if (sel.dataset.count === '0') f.querySelector('#schoolhint').textContent = 'Aucun établissement n’est ouvert pour l’instant. Si vous le dirigez, choisissez « Direction » pour l’inscrire.'; });
-  const toggle = () => { const r = f.elements.role.value; f.querySelector('#schoolbox').hidden = false; f.querySelector('#newbox').hidden = true; f.querySelector('#schoolhint').textContent = r === 'teacher' ? 'La direction de l’établissement valide votre accès d’un simple clic.' : 'Vous entrez tout de suite dans l’établissement.'; };
+  const toggle = () => { const r = f.elements.role.value; f.querySelector('#schoolbox').hidden = false; f.querySelector('#newbox').hidden = true; f.querySelector('#schoolhint').textContent = r === 'teacher' ? 'Votre demande de professeur sera activée après validation par l’administrateur.' : r === 'parent' ? 'Votre demande de parent sera activée après validation. Vous pourrez ensuite rattacher votre enfant avec son code élève.' : 'Votre espace élève sera activé immédiatement.'; };
   f.querySelectorAll('[name=role]').forEach((r) => r.addEventListener('change', toggle));
+  toggle();
   f.addEventListener('submit', async (e) => {
     e.preventDefault(); clearErrors(f);
     const d = formData(f); let bad = false;
@@ -112,9 +113,9 @@ export async function signup(ctx) {
     if (bad) return;
     await busy(f.querySelector('[type=submit]'), async () => {
       try {
-        store.set('en.intent', JSON.stringify({ school: d.ecole, role: 'student' }));
+        store.set('en.intent', JSON.stringify({ school: d.ecole, role: d.role }));
         if (d.ecole) store.set('en.ecole', d.ecole);
-        const { needsConfirmation } = await A.signUp({ email: d.email, password: d.password, full_name: d.nom });
+        const { needsConfirmation } = await A.signUp({ email: d.email, password: d.password, full_name: d.nom, requested_role: d.role });
         if (needsConfirmation) go(`/verifier-email?e=${encodeURIComponent(d.email)}`);
       } catch (err) {
         store.set('en.intent', null);
