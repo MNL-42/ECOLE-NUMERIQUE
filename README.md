@@ -1,13 +1,18 @@
-# ÉCOLE NUMÉRIQUE — INSTITUT DE LA GOMBE 2
+# École Numérique — Institut de la Gombe 2
 
-Portail scolaire mono-établissement pour Kinshasa, RDC. Signature : Le numérique au service de l’éducation.
+Portail scolaire installable (PWA) dédié à l’Institut de la Gombe 2, Kinshasa, RDC.
 
-Fonctions : accueil, actualités, Radio d’Ombosco, bibliothèque, vie scolaire, espace pédagogique, profils de démonstration et PWA.
+Application : https://mnl-42.github.io/ECOLE-NUMERIQUE/
 
-## Registre des élèves
-L’administration peut ajouter, modifier et retirer des élèves sans compte utilisateur. La liste d’appel permet de noter Présent, Absent ou En retard, de sauvegarder localement et d’exporter un CSV. Les fiches du registre sont distinctes des comptes Auth.
+Ce portail utilise le projet Supabase **ecole-intelligente** déjà actif. Il réutilise les comptes, profils, rôles, classes, cours, leçons, ressources, annonces, devoirs, quiz, résultats, messages, SOS, notifications, absences et emplois du temps existants. Il ne crée pas une deuxième base.
 
-## Mode démonstration
-Les données sont stockées dans le navigateur (localStorage), non synchronisées et non adaptées à des données personnelles réelles. Configurer Supabase et ses politiques RLS avant usage réel. Ne jamais exposer une clé service_role ou secrète côté navigateur.
+Les ajouts sont :
+- `school_roster` : registre administratif d’élèves sans compte Auth obligatoire.
+- `roster_attendance` : appel quotidien, présent/absent/en retard et export CSV.
+- `radio_episodes` : Radio d’Ombosco, émissions audio, vidéo et articles.
+- Bucket Storage `radio-ombosco` : médias de la radio, dépôt réservé au personnel autorisé.
 
-Activer GitHub Pages sur la branche main, à la racine. Aucun build requis.
+Le SQL est conservé dans `supabase/schema.sql` et a déjà été exécuté sur la base connectée. Ne pas rejouer les anciennes migrations sur cette base initialisée.
+
+GitHub Pages : Settings → Pages → Deploy from a branch → main → /(root).
+La clé de `config.js` est une clé publique publishable. Ne jamais placer une clé secrète ou service_role dans le navigateur. Les permissions réelles sont appliquées par RLS.
