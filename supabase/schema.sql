@@ -1,29 +1,139 @@
--- Extensions École Numérique. Déjà appliquées sur le projet Supabase existant.
-create table if not exists public.school_roster(id uuid primary key default gen_random_uuid(),school_id uuid not null references public.schools(id) on delete cascade,class_id uuid not null,full_name text not null check(char_length(btrim(full_name)) between 2 and 140),matricule text,active boolean not null default true,created_by uuid references auth.users(id),created_at timestamptz not null default now(),updated_at timestamptz not null default now(),foreign key(class_id,school_id) references public.classes(id,school_id) on delete cascade,unique(id,school_id));
-create unique index if not exists school_roster_matricule_unique on public.school_roster(school_id,matricule) where matricule is not null and matricule<>'';
-create index if not exists school_roster_class_idx on public.school_roster(school_id,class_id,active,full_name);
-create table if not exists public.roster_attendance(id uuid primary key default gen_random_uuid(),school_id uuid not null,class_id uuid not null,roster_student_id uuid not null,attendance_date date not null,status text not null check(status in ('present','absent','late')),note text not null default '' check(char_length(note)<=500),recorded_by uuid references auth.users(id),created_at timestamptz not null default now(),foreign key(roster_student_id,school_id) references public.school_roster(id,school_id) on delete cascade,foreign key(class_id,school_id) references public.classes(id,school_id) on delete cascade,unique(roster_student_id,attendance_date));
-create index if not exists roster_attendance_day_idx on public.roster_attendance(school_id,class_id,attendance_date);
-create table if not exists public.radio_episodes(id uuid primary key default gen_random_uuid(),school_id uuid not null references public.schools(id) on delete cascade,title text not null check(char_length(btrim(title)) between 2 and 160),summary text not null default '' check(char_length(summary)<=3000),category text not null default 'journal' check(category in ('journal','culture','sport','interview','annonce','autre')),media_type text not null default 'audio' check(media_type in ('audio','video','article')),media_path text,external_url text,published boolean not null default false,author_id uuid references auth.users(id),created_at timestamptz not null default now());
-create index if not exists radio_episodes_feed_idx on public.radio_episodes(school_id,published,created_at desc);
-alter table public.radio_episodes add column if not exists image_path text;\nalter table public.announcements add column if not exists image_path text;\nalter table public.announcements add column if not exists media_path text;\nalter table public.announcements add column if not exists media_type text not null default 'none';\nalter table public.announcements drop constraint if exists announcements_media_type_check;\nalter table public.announcements add constraint announcements_media_type_check check(media_type in ('none','image','video'));\n\nalter table public.school_roster enable row level security;alter table public.roster_attendance enable row level security;alter table public.radio_episodes enable row level security;
-grant select,insert,update,delete on public.school_roster to authenticated;grant select,insert,update,delete on public.roster_attendance to authenticated;grant select,insert,update,delete on public.radio_episodes to authenticated;grant select on public.radio_episodes to anon;
-drop policy if exists school_roster_staff_read on public.school_roster;create policy school_roster_staff_read on public.school_roster for select to authenticated using(app.is_admin(school_id) or app.teaches_class(class_id));
-drop policy if exists school_roster_admin_insert on public.school_roster;create policy school_roster_admin_insert on public.school_roster for insert to authenticated with check(app.is_admin(school_id) and created_by=(select auth.uid()));
-drop policy if exists school_roster_admin_update on public.school_roster;create policy school_roster_admin_update on public.school_roster for update to authenticated using(app.is_admin(school_id)) with check(app.is_admin(school_id));
-drop policy if exists school_roster_admin_delete on public.school_roster;create policy school_roster_admin_delete on public.school_roster for delete to authenticated using(app.is_admin(school_id));
-drop policy if exists roster_attendance_staff_read on public.roster_attendance;create policy roster_attendance_staff_read on public.roster_attendance for select to authenticated using(app.is_admin(school_id) or app.teaches_class(class_id));
-drop policy if exists roster_attendance_staff_insert on public.roster_attendance;create policy roster_attendance_staff_insert on public.roster_attendance for insert to authenticated with check((app.is_admin(school_id) or app.teaches_class(class_id)) and recorded_by=(select auth.uid()));
-drop policy if exists roster_attendance_staff_update on public.roster_attendance;create policy roster_attendance_staff_update on public.roster_attendance for update to authenticated using(app.is_admin(school_id) or app.teaches_class(class_id)) with check((app.is_admin(school_id) or app.teaches_class(class_id)) and recorded_by=(select auth.uid()));
-drop policy if exists roster_attendance_staff_delete on public.roster_attendance;create policy roster_attendance_staff_delete on public.roster_attendance for delete to authenticated using(app.is_admin(school_id) or app.teaches_class(class_id));
-drop policy if exists radio_public_read_published on public.radio_episodes;create policy radio_public_read_published on public.radio_episodes for select to anon using(published and school_id='ed40fde5-b100-4222-a903-c0ae078ceb6c'::uuid);
-drop policy if exists radio_member_read on public.radio_episodes;create policy radio_member_read on public.radio_episodes for select to authenticated using(published or app.is_admin(school_id) or app.role_in(school_id)='teacher');
-drop policy if exists radio_staff_insert on public.radio_episodes;drop policy if exists radio_admin_insert on public.radio_episodes;create policy radio_admin_insert on public.radio_episodes for insert to authenticated with check(app.is_admin(school_id) and author_id=(select auth.uid()));
-drop policy if exists radio_staff_update on public.radio_episodes;drop policy if exists radio_admin_update on public.radio_episodes;create policy radio_admin_update on public.radio_episodes for update to authenticated using(app.is_admin(school_id)) with check(app.is_admin(school_id) and author_id=(select auth.uid()));
-drop policy if exists radio_staff_delete on public.radio_episodes;drop policy if exists radio_admin_delete on public.radio_episodes;create policy radio_admin_delete on public.radio_episodes for delete to authenticated using(app.is_admin(school_id));
-insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types) values('radio-ombosco','radio-ombosco',true,52428800,array['audio/mpeg','audio/mp4','audio/aac','audio/ogg','audio/wav','video/mp4','video/webm','image/jpeg','image/png','image/webp']) on conflict(id) do update set public=excluded.public,file_size_limit=excluded.file_size_limit,allowed_mime_types=excluded.allowed_mime_types;
-drop policy if exists radio_ombosco_public_read on storage.objects;create policy radio_ombosco_public_read on storage.objects for select to public using(bucket_id='radio-ombosco');
-drop policy if exists radio_ombosco_staff_upload on storage.objects;drop policy if exists radio_ombosco_admin_upload on storage.objects;create policy radio_ombosco_admin_upload on storage.objects for insert to authenticated with check(bucket_id='radio-ombosco' and (storage.foldername(name))[1]='ed40fde5-b100-4222-a903-c0ae078ceb6c' and app.is_admin('ed40fde5-b100-4222-a903-c0ae078ceb6c'::uuid));
-drop policy if exists radio_ombosco_staff_update on storage.objects;drop policy if exists radio_ombosco_admin_update on storage.objects;create policy radio_ombosco_admin_update on storage.objects for update to authenticated using(bucket_id='radio-ombosco' and (storage.foldername(name))[1]='ed40fde5-b100-4222-a903-c0ae078ceb6c' and app.is_admin('ed40fde5-b100-4222-a903-c0ae078ceb6c'::uuid)) with check(bucket_id='radio-ombosco' and (storage.foldername(name))[1]='ed40fde5-b100-4222-a903-c0ae078ceb6c' and app.is_admin('ed40fde5-b100-4222-a903-c0ae078ceb6c'::uuid));
-drop policy if exists radio_ombosco_staff_delete on storage.objects;drop policy if exists radio_ombosco_admin_delete on storage.objects;create policy radio_ombosco_admin_delete on storage.objects for delete to authenticated using(bucket_id='radio-ombosco' and (storage.foldername(name))[1]='ed40fde5-b100-4222-a903-c0ae078ceb6c' and app.is_admin('ed40fde5-b100-4222-a903-c0ae078ceb6c'::uuid));
-\n-- Une seule direction : les annonces officielles sont publiées par l'administrateur unique.\ndrop policy if exists announcements_insert on public.announcements;\ndrop policy if exists announcements_delete on public.announcements;\ndrop policy if exists announcements_admin_insert on public.announcements;create policy announcements_admin_insert on public.announcements for insert to authenticated with check(app.is_admin(school_id) and author_id=(select auth.uid()));\ndrop policy if exists announcements_admin_delete on public.announcements;create policy announcements_admin_delete on public.announcements for delete to authenticated using(app.is_admin(school_id));\ndrop policy if exists announcements_admin_update on public.announcements;create policy announcements_admin_update on public.announcements for update to authenticated using(app.is_admin(school_id)) with check(app.is_admin(school_id) and author_id=(select auth.uid()));\n
+
+-- Institut de la Gombe 2 : identifiant stable pour l'application.
+insert into public.schools(id,name,city,status,motto)
+values('ed40fde5-b100-4222-a903-c0ae078ceb6c'::uuid,'INSTITUT DE LA GOMBE 2','Kinshasa','active','Le numérique au service de l’éducation.')
+on conflict(id) do update set name=excluded.name,city=excluded.city,status='active',motto=excluded.motto;
+create unique index if not exists one_active_school_admin_per_school on public.school_members(school_id) where role='school_admin';
+create or replace function app.on_new_user()
+returns trigger language plpgsql security definer set search_path=''
+as $$
+declare v_role text;
+begin
+ insert into public.profiles(id,full_name) values(new.id,left(coalesce(new.raw_user_meta_data->>'full_name',''),80)) on conflict(id) do nothing;
+ perform pg_advisory_xact_lock(hashtextextended('school-admin-ed40fde5-b100-4222-a903-c0ae078ceb6c',0));
+ if not exists(select 1 from public.school_members where school_id='ed40fde5-b100-4222-a903-c0ae078ceb6c'::uuid and role='school_admin') then v_role:='school_admin'; else v_role:='student'; end if;
+ insert into public.school_members(school_id,user_id,role,status,email) values('ed40fde5-b100-4222-a903-c0ae078ceb6c'::uuid,new.id,v_role,'active',lower(new.email)) on conflict do nothing;
+ return new;
+end $$;
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: calc(var(--top-h) + 0.75rem); }
+body {
+  margin: 0; min-height: 100vh; min-height: 100dvh;
+  background: var(--bg); background-image: var(--grad-page); background-attachment: fixed;
+  color: var(--text); font-family: var(--font); font-size: var(--fs); line-height: var(--lh);
+  -webkit-font-smoothing: antialiased; overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+h1, h2, h3, h4 { font-family: var(--font-t); font-weight: 700; line-height: 1.2; margin: 0; letter-spacing: -.01em; text-wrap: balance; }
+h1 { font-size: 1.5rem; } h2 { font-size: 1.2rem; } h3 { font-size: 1.0625rem; } h4 { font-size: .95rem; }
+p { margin: 0; }
+a { color: var(--accent-2); text-decoration: none; }
+a:hover { text-decoration: underline; }
+img, svg, video { max-width: 100%; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; border-radius: 0.375rem; }
+[tabindex="-1"]:focus, [tabindex="-1"]:focus-visible { outline: none; }
+::selection { background: rgba(0, 214, 181, .3); }
+.ic { width: 1.25em; height: 1.25em; flex: none; vertical-align: -.2em; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.muted { color: var(--muted); }
+.small { font-size: var(--fs-s); }
+.grow { flex: 1 1 auto; min-width: 0; }
+.row { display: flex; align-items: center; gap: 0.625rem; min-width: 0; }
+.row.wrap { flex-wrap: wrap; }
+.row.between { justify-content: space-between; }
+.col { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
+.stack > * + * { margin-top: var(--gap); }
+.center { text-align: center; }
+.ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.clamp2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.nowrap { white-space: nowrap; }
+.gold { color: var(--gold); }
+.ok { color: var(--accent); } .bad { color: var(--danger); } .warn { color: var(--warn); }
+.pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Écran de démarrage */
+.boot { position: fixed; inset: 0; z-index: 100; display: grid; place-content: center; justify-items: center; gap: 0.625rem; background: var(--bg); background-image: var(--grad-page); transition: opacity .3s var(--ease); }
+.boot strong { font-family: var(--font-t); font-size: 1.35rem; }
+.boot span { color: var(--muted); font-size: var(--fs-s); }
+.boot.out { opacity: 0; pointer-events: none; }
+
+/* Coque de l'application */
+.shell { min-height: 100vh; min-height: 100dvh; display: block; }
+.main { min-width: 0; padding-bottom: calc(var(--nav-h) + var(--sa-b) + 1.5rem); }
+.topbar {
+  position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 0.625rem;
+  min-height: calc(var(--top-h) + var(--sa-t)); padding: var(--sa-t) max(0.875rem, var(--sa-r)) 0 max(0.875rem, var(--sa-l));
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+.topbar h1 { font-size: 1.05rem; flex: 1 1 auto; min-width: 0; }
+.hello h1 { font-size: 1.5rem; } .hello p { margin-top: .125rem; }
+.page { width: 100%; max-width: 70rem; margin: 0 auto; padding: 1.125rem max(1rem, var(--sa-r)) 0.5rem max(1rem, var(--sa-l)); display: flex; flex-direction: column; gap: 1.25rem; }
+.page.narrow { max-width: 47.5rem; }
+.page.tiny { max-width: 32.5rem; }
+.section-title { display: flex; align-items: center; justify-content: space-between; gap: 0.625rem; }
+.section-title h2 { font-size: 1.05rem; }
+.grid { display: grid; gap: var(--gap); }
+.grid.c2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grid.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.grid.auto { grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.25rem), 1fr)); }
+
+/* Navigation */
+.bottomnav {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: flex; justify-content: space-around;
+  padding: 0.375rem max(0.375rem, var(--sa-r)) calc(0.375rem + var(--sa-b)) max(0.375rem, var(--sa-l));
+  background: var(--bg-2);
+  border-top: 1px solid var(--line);
+}
+.navlink {
+  position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1875rem;
+  min-height: 3.25rem; padding: 0.25rem 2px; border-radius: 0.75rem; color: var(--muted); font-size: .6875rem; font-weight: 600;
+  text-decoration: none; transition: color .2s, background .2s;
+}
+.navlink .ic { width: 1.375rem; height: 1.375rem; }
+.navlink span.t { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.navlink:hover { text-decoration: none; color: var(--text-2); }
+.navlink[aria-current="page"] { color: var(--gold); }
+.navlink[aria-current="page"]::before { content: ""; position: absolute; top: -0.4375rem; width: 1.75rem; height: 0.1875rem; border-radius: 0 0 0.25rem 0.25rem; background: var(--grad-gold); }
+.navlink.sos .ic { color: var(--danger); }
+.navbadge { position: absolute; top: 2px; left: calc(50% + 0.375rem); min-width: 1.0625rem; height: 1.0625rem; padding: 0 0.3125rem; border-radius: 0.5625rem; background: var(--danger); color: #fff; font-size: .625rem; font-weight: 800; display: grid; place-items: center; }
+.sidebar { display: none; }
+.side-brand { display: flex; align-items: center; gap: 0.625rem; padding: 0.375rem 0.5rem 0.875rem; font-family: var(--font-t); font-weight: 700; font-size: 1rem; line-height: 1.1; }
+.side-brand img { width: 2.375rem; height: 2.375rem; }
+.side-brand small { display: block; font-family: var(--font); font-weight: 500; font-size: .6875rem; color: var(--muted); margin-top: 2px; }
+.side-title { padding: 0.875rem 0.75rem 0.375rem; font-size: .6875rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+
+/* Écrans d'accueil et de connexion */
+.auth { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; padding: calc(1.5rem + var(--sa-t)) max(1.125rem, var(--sa-r)) calc(1.75rem + var(--sa-b)) max(1.125rem, var(--sa-l)); }
+.auth-card { width: 100%; max-width: 27.5rem; display: flex; flex-direction: column; gap: 1rem; }
+.brand { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; text-align: center; padding: 0.5rem 0 0.25rem; }
+.brand img { width: 4.75rem; height: 4.75rem; filter: drop-shadow(0 0.375rem 1.125rem rgba(212, 175, 55, .25)); }
+.brand h1 { font-size: 1.9rem; letter-spacing: -.02em; }
+.brand h1 b { color: var(--gold); font-weight: 800; }
+.brand p { color: var(--muted); font-size: var(--fs-s); }
+.hero-photo { position: relative; border-radius: var(--r-xl); overflow: hidden; aspect-ratio: 16 / 9; background: var(--surface-solid); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.hero-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hero-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, rgba(6, 17, 31, .82)); }
+.hero-photo .cap { position: absolute; left: 0.875rem; right: 0.875rem; bottom: 0.75rem; z-index: 1; font-family: var(--font-t); font-weight: 600; font-size: .95rem; }
+.slogan { text-align: center; color: var(--text-2); font-size: var(--fs-s); }
+.slogan b { color: var(--gold); font-weight: 600; }
+
+/* Drapeau de la RDC, bandeaux photo et pied de page */
+.flag { display: inline-block; height: 1em; width: 1.333em; vertical-align: -.12em; border-radius: .1875rem; box-shadow: 0 0 0 1px rgba(255, 255, 255, .2); flex: none; }
+.topbar .flag.top { height: 1rem; width: 1.333rem; margin-left: .25rem; }
+.brand p .flag { margin-right: .25rem; }
+.pbanner { position: relative; border-radius: var(--r-l); overflow: hidden; aspect-ratio: 21 / 8; max-height: 15rem; width: 100%; border: 1px solid var(--line); background: var(--surface-solid); }
+.pbanner img:not(.flag) { width: 100%; height: 100%; object-fit: cover; object-position: center 30%; display: block; }
+.pbanner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, rgba(6, 17, 31, .55)); pointer-events: none; }
+.pbanner .flag { position: absolute; right: .75rem; bottom: .75rem; z-index: 1; height: 1.5rem; width: 2rem; }
+.pbanner .cap { position: absolute; left: .875rem; bottom: .75rem; z-index: 1; font-family: var(--font-t); font-weight: 600; }
+body.saver .pbanner, html.h-short .pbanner { display: none; }
+.foot { display: flex; align-items: center; justify-content: center; gap: .5rem; padding: 1.5rem 1rem .5rem; color: var(--muted); font-size: var(--fs-s); text-align: center; }
+body.projection .foot { display: none; }
+.boot .flag { height: .875rem; width: 1.1667rem; }
+.brand p .flag { width: 1.1667rem; height: .875rem; filter: none; margin-right: .25rem; vertical-align: -.1em; }
+.side-brand .flag { width: 1rem; height: .75rem; vertical-align: -.05em; }
+.slogan .flag { width: 1.1667rem; height: .875rem; }
