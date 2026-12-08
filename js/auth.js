@@ -114,11 +114,12 @@ async function createAccount(body) {
   if (st === 422 || st === 400) { const j = await res.json().catch(() => ({})); throw new Error(j.code || 'creation_impossible'); }
   return false;
 }
-export async function signUp({ email, password, full_name }) {
+export async function signUp({ email, password, full_name, requested_role = 'student' }) {
+  const requested = ['student', 'teacher', 'parent'].includes(requested_role) ? requested_role : 'student';
   let done = false;
-  try { done = await createAccount({ email, password, full_name }); } catch (e) { if (/user_already_exists|_invalide|creation_impossible/.test(e.message)) throw e; }
+  try { done = await createAccount({ email, password, full_name, requested_role: requested }); } catch (e) { if (/user_already_exists|_invalide|creation_impossible/.test(e.message)) throw e; }
   if (done) { await signIn(email, password); return { needsConfirmation: false }; }
-  const { data, error } = await db.auth.signUp({ email, password, options: { data: { full_name }, emailRedirectTo: origin() } });
+  const { data, error } = await db.auth.signUp({ email, password, options: { data: { full_name, requested_role: requested }, emailRedirectTo: origin() } });
   if (error) throw error;
   if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
     const e = new Error('user_already_exists'); throw e;
