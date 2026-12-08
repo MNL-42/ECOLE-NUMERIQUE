@@ -120,3 +120,14 @@ body.projection .foot { display: none; }
 .brand p .flag { width: 1.1667rem; height: .875rem; filter: none; margin-right: .25rem; vertical-align: -.1em; }
 .side-brand .flag { width: 1rem; height: .75rem; vertical-align: -.05em; }
 .slogan .flag { width: 1.1667rem; height: .875rem; }
+
+/* Radio DON BOSCO : affichage éditorial pour les écrans de projection. */
+body.projection .topbar,body.projection .bottomnav,body.projection #disp-fab{display:none!important}
+body.projection .main{padding:0!important}
+body.projection .page:has(.radio-wall){max-width:none;padding:2.5vh 3vw;gap:2vh}
+body.projection .radio-wall>.grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,30rem),1fr));gap:2vw}
+body.projection .radio-wall .card{padding:2vw;gap:1.25rem}
+body.projection .radio-wall h2{font-size:clamp(1.8rem,3vw,3.8rem)!important;line-height:1.08}
+body.projection .radio-wall p{font-size:clamp(1.05rem,1.55vw,1.7rem);line-height:1.45}
+body.projection .radio-wall img,body.projection .radio-wall video{max-height:42vh;object-fit:contain}
+body.projection .radio-wall audio{min-height:3rem}
