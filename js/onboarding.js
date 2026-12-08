@@ -8,7 +8,7 @@ import { photo, credit, banner } from './images.js';
 import { roleLabel } from './permissions.js';
 import { live } from './live.js';
 
-const brand = (sub = 'Portail scolaire · Institut de la Gombe 2') => html`<div class="brand"><img src="assets/icons/logo.svg" alt="" width="76" height="76"><h1>École <b>Intelligente</b></h1><p>${flag()} ${sub}</p></div>`;
+const brand = (sub = 'Portail scolaire · Institut de la Gombe 2') => html`<div class="brand"><img src="assets/icons/logo.svg" alt="" width="76" height="76"><h1>École <b>Numérique</b></h1><p>${flag()} ${sub}</p></div>`;
 const wrap = (inner) => html`<main class="auth"><div class="auth-card">${inner}</div></main>`;
 
 function pwField(name = 'password', label = 'Mot de passe', auto = 'current-password') {
