@@ -170,7 +170,7 @@ export function newPassword(ctx) {
 
 // ---------- Rejoindre un établissement ----------
 export async function join(ctx) {
-  const roles = [['student', 'Élève', 'graduation-cap'], ['teacher', 'Professeur', 'pen-line'], ['parent', 'Parent', 'users']];
+  const roles = [['student', 'Élève', 'graduation-cap']];
   const mine = A.waiting();
   mount(ctx.el, wrap(html`
     ${brand('Rejoindre un établissement')}
