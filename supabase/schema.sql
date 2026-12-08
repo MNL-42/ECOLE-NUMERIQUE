@@ -1,0 +1,11 @@
+create extension if not exists pgcrypto;
+create table if not exists public.classes(id uuid primary key default gen_random_uuid(),name text not null unique,created_at timestamptz default now());
+-- Les élèves du registre n'ont pas besoin de compte Auth.
+create table if not exists public.students(id uuid primary key default gen_random_uuid(),full_name text not null,class_id uuid references public.classes(id) on delete set null,matricule text unique,active boolean not null default true,created_at timestamptz default now());
+create table if not exists public.attendance(id uuid primary key default gen_random_uuid(),student_id uuid not null references public.students(id) on delete cascade,attendance_date date not null,status text not null check(status in ('present','absent','late')),recorded_by uuid references auth.users(id),created_at timestamptz default now(),unique(student_id,attendance_date));
+create table if not exists public.school_posts(id uuid primary key default gen_random_uuid(),title text not null,summary text not null,category text not null default 'Annonce',created_at timestamptz default now(),author_id uuid references auth.users(id));
+create table if not exists public.radio_episodes(id uuid primary key default gen_random_uuid(),title text not null,summary text,category text not null,media_type text not null check(media_type in ('audio','video','article')),media_url text,published boolean not null default false,created_at timestamptz default now(),author_id uuid references auth.users(id));
+create table if not exists public.library_resources(id uuid primary key default gen_random_uuid(),title text not null,subject text,description text,file_path text,published boolean not null default false,created_at timestamptz default now(),author_id uuid references auth.users(id));
+alter table public.classes enable row level security;alter table public.students enable row level security;alter table public.attendance enable row level security;alter table public.school_posts enable row level security;alter table public.radio_episodes enable row level security;alter table public.library_resources enable row level security;
+-- Ajouter des politiques RLS strictes après définition du rôle administrateur.
+-- Ne jamais activer d'écriture publique ou exposer service_role dans le navigateur.
