@@ -3,32 +3,34 @@ import { S, schoolId, role } from '../auth.js';
 import { html, ic, mount, toast, busy, formData, empty, skeleton, sheet, confirmBox } from '../ui.js';
 import { friendly } from '../errors.js';
 import { top } from '../layout.js';
+import { togglePresentation } from '../display.js';
 
-const staff=()=>['school_admin','teacher'].includes(role());
+const staff=()=>role()==='school_admin';
 const cats=[['journal','Journal scolaire'],['culture','Culture'],['sport','Sport'],['interview','Interview'],['annonce','Annonce'],['autre','Autre']];
 const urlFor=p=>p?db.storage.from('radio-ombosco').getPublicUrl(p).data.publicUrl:'';
 
 export async function list(ctx){
-  top({title:'Radio DON BOSCO'});
+  top({title:'Radio DON BOSCO',right:html`<button class="btn ghost icon" id="radio-project" aria-label="Projeter la radio" title="Projeter sur grand écran">${ic('monitor')}</button>`});
   mount(ctx.el,html`<div class="page">${skeleton(3)}</div>`);
   let rows=[];
-  const load=async()=>{const {data,error}=await db.from('radio_episodes').select('*').eq('school_id',schoolId()).order('created_at',{ascending:false}).limit(100);if(error)throw error;rows=data||[];};
+  const load=async()=>{const {data,error}=await db.from('radio_episodes').select('*') .eq('school_id',schoolId()).eq('published',true).order('created_at',{ascending:false}).limit(100);if(error)throw error;rows=data||[];};
   try{await load();}catch(e){return mount(ctx.el,html`<div class="page">${empty('radio','Radio indisponible',friendly(e))}</div>`);}
   if(!ctx.alive())return;
   mount(ctx.el,html`<div class="page">
     <div class="section-title"><div><h1>Radio DON BOSCO</h1><p class="muted">Le journal de l’école, les chroniques et les voix des élèves.</p></div>${staff()?html`<button class="btn primary small" id="add">${ic('plus')}Publier</button>`:''}</div>
-    <div class="card gold row"><span class="icobox c-or">${ic('radio')}</span><div class="grow"><b>Rendez-vous du samedi</b><p class="small muted">Les élèves racontent la vie de l’établissement et les nouvelles de la semaine.</p></div></div>
-    <div id="episodes"></div></div>`);
-  const draw=()=>mount(ctx.el.querySelector('#episodes'),rows.length?html`<div class="grid auto">${rows.map(r=>{const u=urlFor(r.media_path);return html`<article class="card col">
+    <div id="episodes" class="radio-wall" aria-live="polite"></div></div>`);
+  const draw=()=>mount(ctx.el.querySelector('#episodes'),rows.length?html`<div class="grid auto" role="feed" aria-label="Publications de Radio DON BOSCO">${rows.map(r=>{const u=urlFor(r.media_path);return html`<article class="card col">
     <div class="row between"><span class="badge info">${cats.find(c=>c[0]===r.category)?.[1]||'Émission'}</span><span class="muted small">${new Date(r.created_at).toLocaleDateString('fr-FR')}</span></div>
     <h2 style="font-size:1.05rem">${r.title}</h2><p class="muted">${r.summary||''}</p>
     ${r.media_type==='audio'&&u?html`<audio controls preload="none" style="width:100%" src="${u}"></audio>`:''}
     ${r.media_type==='video'&&u?html`<video controls playsinline preload="metadata" style="width:100%;border-radius:var(--r-m)" src="${u}"></video>`:''}
     ${r.external_url?html`<a class="btn small" href="${r.external_url}" target="_blank" rel="noopener noreferrer">Ouvrir le média</a>`:''}
     ${staff()?html`<button class="btn small outline-danger" data-delete="${r.id}">${ic('trash-2')}Supprimer</button>`:''}
-    </article>`;})}</div>`:empty('radio','Aucune émission publiée','Les archives de la radio apparaîtront ici.'));
+    </article>`;})}</div>`:'');
   draw();
   ctx.el.querySelector('#add')?.addEventListener('click',()=>addEpisode(async()=>{await load();draw();}));
+  ctx.el.querySelector('#radio-project')?.addEventListener('click',()=>togglePresentation());
+  const refreshTimer=setInterval(async()=>{if(!ctx.alive()){clearInterval(refreshTimer);return;}try{await load();draw();}catch{/* la dernière liste reste affichée */}},15000);
   ctx.el.querySelector('#episodes').addEventListener('click',async e=>{
     const b=e.target.closest('[data-delete]');if(!b)return;
     const r=rows.find(x=>x.id===b.dataset.delete);
