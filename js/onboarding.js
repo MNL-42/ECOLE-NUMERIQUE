@@ -111,13 +111,12 @@ export async function signup(ctx) {
     f.querySelector('#detailshint').textContent = r === 'teacher' ? 'Ta demande sera examinée par l’administrateur.' : 'Indique ta classe pour faciliter ton inscription.';
     f.querySelector('#schoolhint').textContent = r === 'teacher' ? 'Votre demande de professeur sera activée après validation par l’administrateur.' : r === 'parent' ? 'Votre demande de parent sera activée après validation. Vous pourrez ensuite rattacher votre enfant avec son code élève.' : 'Votre espace élève sera activé immédiatement.';
   };
-  const toggle = () => { const r = f.elements.role.value; f.querySelector('#schoolbox').hidden = false; f.querySelector('#newbox').hidden = true; f.querySelector('#schoolhint').textContent = r === 'teacher' ? 'Votre demande de professeur sera activée après validation par l’administrateur.' : r === 'parent' ? 'Votre demande de parent sera activée après validation. Vous pourrez ensuite rattacher votre enfant avec son code élève.' : 'Votre espace élève sera activé immédiatement.'; };
+
   f.querySelectorAll('[name=role]').forEach((r) => r.addEventListener('change', toggle));
   toggle();
   f.addEventListener('submit', async (e) => {
     e.preventDefault(); clearErrors(f);
     const d = formData(f); let bad = false;
-    if ((d.password || '').length < 8) { setFieldError(f, 'password', 'Au moins 8 caractères.'); bad = true; }
     if (d.role !== 'parent' && !(d.details || '').trim()) { setFieldError(f, 'details', d.role === 'teacher' ? 'Indiquez les matières que vous enseignez.' : 'Indiquez votre classe.'); bad = true; }
     if ((d.password || '').length < 8) { setFieldError(f, 'password', 'Au moins 8 caractères.'); bad = true; }
     if (d.role !== 'school_admin' && !d.ecole) { setFieldError(f, 'ecole', 'Choisissez votre établissement.'); bad = true; }
