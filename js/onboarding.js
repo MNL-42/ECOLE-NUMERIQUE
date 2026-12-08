@@ -41,7 +41,7 @@ export async function login(ctx) {
     ${brand()}
     <div class="hero-photo" style="aspect-ratio:21/9">${photo('ecole_batiment', { w: 640, ratio: 21 / 9 })}</div>
     <form class="form card" id="f" novalidate>
-      <div class="field"><label for="email">Adresse e-mail</label><div class="input-icon">${ic('mail')}<input class="input" id="email" name="email" type="email" autocomplete="email" inputmode="email" required></div></div>
+      <div class="field"><label for="email">Identifiant ou adresse e-mail</label><div class="input-icon">${ic('user')}<input class="input" id="email" name="email" type="text" autocomplete="username" required placeholder="Votre identifiant"></div></div>
       ${pwField()}
       <button class="btn primary block" type="submit">Se connecter</button>
       <a class="small center" href="#/mot-de-passe">Mot de passe oublié ?</a>
@@ -52,7 +52,7 @@ export async function login(ctx) {
   f.addEventListener('submit', async (e) => {
     e.preventDefault(); clearErrors(f);
     const d = formData(f);
-    if (!email_ok(d.email)) return setFieldError(f, 'email', 'Saisissez une adresse e-mail valide.');
+    if (!d.email || d.email.trim().length < 3) return setFieldError(f, 'email', 'Saisissez votre identifiant.');
     if (!d.password) return setFieldError(f, 'password', 'Saisissez votre mot de passe.');
     await busy(f.querySelector('[type=submit]'), async () => {
       try {
@@ -85,7 +85,8 @@ export async function signup(ctx) {
     <p class="card muted small">Manassé Ntambwa est l’unique administrateur de l’Institut de la Gombe 2. Choisissez votre profil : les demandes de professeur et de parent doivent être validées par l’administration.</p>
     <form class="form card" id="f" novalidate>
       <div class="field"><label for="nom">Nom complet</label><div class="input-icon">${ic('user')}<input class="input" id="nom" name="nom" autocomplete="name" required maxlength="80"></div></div>
-      <div class="field"><label for="email">Adresse e-mail</label><div class="input-icon">${ic('mail')}<input class="input" id="email" name="email" type="email" autocomplete="email" inputmode="email" required></div></div>
+      <div class="field" id="detailsbox" hidden><label for="details" id="detailslabel">Précisions</label><textarea class="input" id="details" name="details" rows="2" maxlength="500" placeholder=""></textarea><span class="hint" id="detailshint"></span></div>
+      ${pwField('password', 'Mot de passe (8 caractères minimum)', 'new-password')}
       ${pwField('password', 'Mot de passe (8 caractères minimum)', 'new-password')}
       <div class="field"><span class="label">Vous êtes</span>
         <div class="grid c2" role="radiogroup">${roles.map(([v, l, i], k) => html`<label class="option" style="cursor:pointer;min-height:3rem"><input type="radio" name="role" value="${v}" ${k === 0 ? raw('checked') : ''} style="accent-color:var(--accent)">${ic(i)}<span>${l}</span></label>`)}</div></div>
@@ -99,14 +100,24 @@ export async function signup(ctx) {
   const f = ctx.el.querySelector('#f'); bindEye(f);
   const sel = f.elements.ecole;
   fillSchools(sel, store.get('en.ecole'), 'Choisir votre établissement');
-  sel.addEventListener('schools', () => { if (sel.dataset.count === '0') f.querySelector('#schoolhint').textContent = 'Aucun établissement n’est ouvert pour l’instant. Si vous le dirigez, choisissez « Direction » pour l’inscrire.'; });
+  const toggle = () => {
+    const r = f.elements.role.value;
+    const details = f.querySelector('#detailsbox');
+    f.querySelector('#schoolbox').hidden = false; f.querySelector('#newbox').hidden = true;
+    details.hidden = r === 'parent';
+    f.querySelector('#detailslabel').textContent = r === 'teacher' ? 'Matières enseignées' : 'Classe de l’élève';
+    f.querySelector('#details').placeholder = r === 'teacher' ? 'Ex. : Mathématiques, Physique, Français' : 'Ex. : 3e Scientifique';
+    f.querySelector('#detailshint').textContent = r === 'teacher' ? 'Ta demande sera examinée par l’administrateur.' : 'Indique ta classe pour faciliter ton inscription.';
+    f.querySelector('#schoolhint').textContent = r === 'teacher' ? 'Votre demande de professeur sera activée après validation par l’administrateur.' : r === 'parent' ? 'Votre demande de parent sera activée après validation. Vous pourrez ensuite rattacher votre enfant avec son code élève.' : 'Votre espace élève sera activé immédiatement.';
+  };
   const toggle = () => { const r = f.elements.role.value; f.querySelector('#schoolbox').hidden = false; f.querySelector('#newbox').hidden = true; f.querySelector('#schoolhint').textContent = r === 'teacher' ? 'Votre demande de professeur sera activée après validation par l’administrateur.' : r === 'parent' ? 'Votre demande de parent sera activée après validation. Vous pourrez ensuite rattacher votre enfant avec son code élève.' : 'Votre espace élève sera activé immédiatement.'; };
   f.querySelectorAll('[name=role]').forEach((r) => r.addEventListener('change', toggle));
   toggle();
   f.addEventListener('submit', async (e) => {
     e.preventDefault(); clearErrors(f);
     const d = formData(f); let bad = false;
-    if (d.nom.length < 3) { setFieldError(f, 'nom', 'Saisissez votre nom complet.'); bad = true; }
+    if ((d.password || '').length < 8) { setFieldError(f, 'password', 'Au moins 8 caractères.'); bad = true; }
+    if (d.role !== 'parent' && !(d.details || '').trim()) { setFieldError(f, 'details', d.role === 'teacher' ? 'Indiquez les matières que vous enseignez.' : 'Indiquez votre classe.'); bad = true; }
     if (!email_ok(d.email)) { setFieldError(f, 'email', 'Saisissez une adresse e-mail valide.'); bad = true; }
     if ((d.password || '').length < 8) { setFieldError(f, 'password', 'Au moins 8 caractères.'); bad = true; }
     if (d.role !== 'school_admin' && !d.ecole) { setFieldError(f, 'ecole', 'Choisissez votre établissement.'); bad = true; }
@@ -114,8 +125,8 @@ export async function signup(ctx) {
     await busy(f.querySelector('[type=submit]'), async () => {
       try {
         store.set('en.intent', JSON.stringify({ school: d.ecole, role: d.role }));
-        if (d.ecole) store.set('en.ecole', d.ecole);
-        const { needsConfirmation } = await A.signUp({ email: d.email, password: d.password, full_name: d.nom, requested_role: d.role });
+        const { loginHandle } = await A.signUp({ password: d.password, full_name: d.nom, requested_role: d.role, requested_details: d.details || '' });
+        toast(`Compte créé. Votre identifiant est : ${loginHandle} — conservez-le pour vous connecter sur vos autres appareils.`, 'ok');
         if (needsConfirmation) go(`/verifier-email?e=${encodeURIComponent(d.email)}`);
       } catch (err) {
         store.set('en.intent', null);
