@@ -31,7 +31,7 @@ export function welcome(ctx) {
     <p class="center muted">Vos cours, la bibliothèque de l’école, vos devoirs et vos professeurs, même depuis la maison.</p>
     <a class="btn primary block" href="#/connexion">Se connecter</a>
     <a class="btn block" href="#/inscription">Créer un compte</a>
-    <p class="slogan">${flag()} <b>Une école plus proche de vous, partout en RDC.</b> ${flag()}</p>
+    <p class="slogan">${flag()} <b>Le numérique au service de l’éducation.</b> ${flag()}</p>
     <p class="small muted center">${credit('accueil_eleves')}</p>`));
 }
 
@@ -47,7 +47,7 @@ export async function login(ctx) {
       <a class="small center" href="#/mot-de-passe">Mot de passe oublié ?</a>
     </form>
     <p class="center muted">Pas encore de compte ? <a href="#/inscription"><b>S’inscrire</b></a></p>
-    <p class="slogan"><b>Une école plus proche de vous, partout en RDC.</b></p>`));
+    <p class="slogan"><b>Le numérique au service de l’éducation.</b></p>`));
   const f = ctx.el.querySelector('#f'); bindEye(f);
   f.addEventListener('submit', async (e) => {
     e.preventDefault(); clearErrors(f);
