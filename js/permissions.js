@@ -11,7 +11,7 @@ export const isStaff = () => is('teacher', 'school_admin');
 export const canMessage = () => {
   const r = role(); const sc = school();
   if (r === 'student') return !!sc?.students_can_message;
-  if (r === 'parent') return !!sc?.parents_can_message_teachers;
+  if (r === 'parent') return true; // Les droits réels sont filtrés par app.can_contact : enfant lié, administration, professeurs autorisés.
   return r === 'teacher' || r === 'school_admin';
 };
 
