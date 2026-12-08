@@ -101,7 +101,11 @@ export function switchMode(mode) {
 }
 
 // ---------- Actions de compte ----------
-export async function signIn(email, password) {
+const internalEmail = (handle) => `${String(handle).trim().toLowerCase()}@accounts.ecole-numerique.invalid`;
+
+export async function signIn(identifier, password) {
+  const value = String(identifier || '').trim();
+  const email = value.includes('@') ? value.toLowerCase() : internalEmail(value);
   const { error } = await db.auth.signInWithPassword({ email, password });
   if (error) throw error;
 }
@@ -114,17 +118,24 @@ async function createAccount(body) {
   if (st === 422 || st === 400) { const j = await res.json().catch(() => ({})); throw new Error(j.code || 'creation_impossible'); }
   return false;
 }
-export async function signUp({ email, password, full_name, requested_role = 'student' }) {
+const makeHandle = (name) => {
+  const base = String(name).normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\\.|\\.$/g, '').slice(0, 22) || 'membre';
+  return `${base}.${crypto.randomUUID().replace(/-/g, '').slice(0, 7)}`;
+};
+
+export async function signUp({ password, full_name, requested_role = 'student', requested_details = '' }) {
   const requested = ['student', 'teacher', 'parent'].includes(requested_role) ? requested_role : 'student';
-  let done = false;
-  try { done = await createAccount({ email, password, full_name, requested_role: requested }); } catch (e) { if (/user_already_exists|_invalide|creation_impossible/.test(e.message)) throw e; }
-  if (done) { await signIn(email, password); return { needsConfirmation: false }; }
-  const { data, error } = await db.auth.signUp({ email, password, options: { data: { full_name, requested_role: requested }, emailRedirectTo: origin() } });
+  const login_handle = makeHandle(full_name);
+  const email = internalEmail(login_handle);
+  const done = await createAccount({ email, password, full_name, requested_role: requested });
+  if (!done) throw new Error('creation_impossible');
+  await signIn(login_handle, password);
+  const { error } = await db.from('profiles').update({
+    login_handle,
+    requested_details: String(requested_details || '').trim().slice(0, 500)
+  }).eq('id', S.user.id);
   if (error) throw error;
-  if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-    const e = new Error('user_already_exists'); throw e;
-  }
-  return { needsConfirmation: !data.session };
+  return { loginHandle: login_handle };
 }
 export async function resendConfirmation(email) {
   const { error } = await db.auth.resend({ type: 'signup', email, options: { emailRedirectTo: origin() } });
