@@ -35,7 +35,7 @@ export async function members(ctx) {
       : empty('users', f.tab === 'pending' ? 'Aucune inscription en attente' : 'Aucun membre', f.tab === 'pending' ? 'Les nouvelles demandes apparaîtront ici.' : 'Aucun résultat.'));
     ctx.el.querySelectorAll('[data-tab]').forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.tab === f.tab)); if (b.dataset.tab === 'pending') b.querySelector('.n').textContent = nPend ? ` ${nPend}` : ''; });
   };
-  mount(ctx.el, html`<div class="page narrow"><h1>Membres</h1><p class="muted">Élèves et parents entrent directement. Validez ici les professeurs d’un clic.</p>
+  mount(ctx.el, html`<div class="page narrow"><h1>Membres</h1><p class="muted">Les nouveaux comptes arrivent comme élèves. La direction peut ensuite attribuer les rôles de professeur ou de parent.</p>
 
     <div class="input-icon">${ic('search')}<input class="input" id="s" type="search" placeholder="Rechercher un nom ou un e-mail…" aria-label="Rechercher un membre"></div>
     <div class="chips">${[['pending', 'À valider'], ['all', 'Tous'], ['student', 'Élèves'], ['teacher', 'Professeurs'], ['parent', 'Parents'], ['school_admin', 'Administrateurs'], ['suspended', 'Suspendus']].map(([k, l]) => html`<button class="chip" data-tab="${k}">${l}<span class="n"></span></button>`)}</div><div id="rows"></div></div>`);
