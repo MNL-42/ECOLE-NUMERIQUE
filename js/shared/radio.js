@@ -36,7 +36,7 @@ export async function list(ctx){
     const b=e.target.closest('[data-delete]');if(!b)return;
     const r=rows.find(x=>x.id===b.dataset.delete);
     if(!await confirmBox({title:'Supprimer cette émission ?',text:'Le média sera aussi supprimé.',ok:'Supprimer',danger:true}))return;
-    await busy(b,async()=>{try{if(r?.media_path)await db.storage.from('radio-ombosco').remove([r.media_path]);const {error}=await db.from('radio_episodes').delete().eq('id',r.id);if(error)throw error;await load();draw();toast('Publication supprimée.','ok');}catch(err){toast(friendly(err),'bad');}});
+    await busy(b,async()=>{try{if(r?.media_path||r?.image_path)await db.storage.from('radio-ombosco').remove([r.media_path,r.image_path].filter(Boolean));const {error}=await db.from('radio_episodes').delete().eq('id',r.id);if(error)throw error;await load();draw();toast('Publication supprimée.','ok');}catch(err){toast(friendly(err),'bad');}});
   });
 }
 
