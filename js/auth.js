@@ -58,15 +58,15 @@ async function applyIntent() {
   if (intent.newSchool === true) return;
   store.set('en.intent', null);
   if (intent.newSchool) {
-    try { await rpc('request_school', { school_name: intent.newSchool.name, school_city: intent.newSchool.city || '' }); const { data } = await db.from('school_members').select('*, schools(*)').eq('user_id', S.user.id).eq('school_id', CONFIG.schoolId).order('created_at'); S.members = data || S.members; } catch { /* repris depuis l'écran « Inscrire mon établissement » */ }
+    try { await rpc('request_school', { school_name: intent.newSchool.name, school_city: intent.newSchool.city || '' }); const { data } = await db.from('school_members').select('*, schools(*)').eq('user_id', S.user.id).eq('school_id', CONFIG.schoolId).order('created_at'); S.members = (data || S.members).map((m) => ({ ...m, schools: m.schools ? { ...m.schools, name: CONFIG.schoolName, city: CONFIG.schoolCity } : m.schools })); } catch { /* repris depuis l'écran « Inscrire mon établissement » */ }
     return;
   }
   if (intent.school !== CONFIG.schoolId) { store.set('en.intent', null); return; }
   if (S.members.some((m) => m.school_id === intent.school)) return;
   try {
     await db.from('school_members').insert({ school_id: intent.school, user_id: S.user.id, role: intent.role, status: intent.role === 'teacher' ? 'pending' : 'active' }).then(({ error }) => { if (error) throw error; });
-    const { data } = await db.from('school_members').select('*, schools(*)').eq('user_id', S.user.id).order('created_at');
-    S.members = data || S.members;
+    const { data } = await db.from('school_members').select('*, schools(*)').eq('user_id', S.user.id).eq('school_id', CONFIG.schoolId).order('created_at');
+    S.members = (data || S.members).map((m) => ({ ...m, schools: m.schools ? { ...m.schools, name: CONFIG.schoolName, city: CONFIG.schoolCity } : m.schools }));
   } catch { /* la personne pourra refaire sa demande depuis l'écran « Rejoindre » */ }
 }
 
