@@ -58,7 +58,7 @@ async function applyIntent() {
   if (intent.newSchool === true) return;
   store.set('en.intent', null);
   if (intent.newSchool) {
-    try { await rpc('request_school', { school_name: intent.newSchool.name, school_city: intent.newSchool.city || '' }); const { data } = await db.from('school_members').select('*, schools(*)').eq('user_id', S.user.id).order('created_at'); S.members = data || S.members; } catch { /* repris depuis l'écran « Inscrire mon établissement » */ }
+    try { await rpc('request_school', { school_name: intent.newSchool.name, school_city: intent.newSchool.city || '' }); const { data } = await db.from('school_members').select('*, schools(*)').eq('user_id', S.user.id).eq('school_id', CONFIG.schoolId).order('created_at'); S.members = data || S.members; } catch { /* repris depuis l'écran « Inscrire mon établissement » */ }
     return;
   }
   if (intent.school !== CONFIG.schoolId) { store.set('en.intent', null); return; }
