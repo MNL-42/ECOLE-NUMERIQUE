@@ -1,1 +1,54 @@
-{"name":"École Numérique — Institut de la Gombe 2","short_name":"École Numérique","start_url":"./","display":"standalone","background_color":"#f4f7fb","theme_color":"#f4f7fb"}
+{
+  "name": "École Numérique — Institut de la Gombe 2",
+  "short_name": "École Numérique",
+  "description": "Le numérique au service de l’éducation.",
+  "lang": "fr",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#06111F",
+  "theme_color": "#06111F",
+  "categories": [
+    "education"
+  ],
+  "icons": [
+    {
+      "src": "assets/icons/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icons/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Bibliothèque",
+      "url": "./#/bibliotheque",
+      "icons": [
+        {
+          "src": "assets/icons/logo.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    },
+    {
+      "name": "Radio d’Ombosco",
+      "url": "./#/radio",
+      "icons": [
+        {
+          "src": "assets/icons/logo.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    }
+  ]
+}
