@@ -79,6 +79,8 @@ async function fillSchools(select, selected, placeholder) {
 // ---------- Inscription ----------
 export async function signup(ctx) {
   const roles = [['student', 'Élève', 'graduation-cap'], ['teacher', 'Professeur', 'book-open'], ['parent', 'Parent', 'users']];
+  const requestedRole = query().get('profil');
+  const selectedRole = roles.some(([v]) => v === requestedRole) ? requestedRole : 'student';
   mount(ctx.el, wrap(html`
     ${brand('Créer votre compte')}
     ${banner('classe_souriante')}
@@ -88,7 +90,7 @@ export async function signup(ctx) {
       <div class="field" id="detailsbox" hidden><label for="details" id="detailslabel">Précisions</label><textarea class="input" id="details" name="details" rows="2" maxlength="500" placeholder=""></textarea><span class="hint" id="detailshint"></span></div>
       ${pwField('password', 'Mot de passe (8 caractères minimum)', 'new-password')}
       <div class="field"><span class="label">Vous êtes</span>
-        <div class="grid c2" role="radiogroup">${roles.map(([v, l, i], k) => html`<label class="option" style="cursor:pointer;min-height:3rem"><input type="radio" name="role" value="${v}" ${k === 0 ? raw('checked') : ''} style="accent-color:var(--accent)">${ic(i)}<span>${l}</span></label>`)}</div></div>
+        <div class="grid c2" role="radiogroup">${roles.map(([v, l, i], k) => html`<label class="option" style="cursor:pointer;min-height:3rem"><input type="radio" name="role" value="${v}" ${v === selectedRole ? raw('checked') : ''} style="accent-color:var(--accent)">${ic(i)}<span>${l}</span></label>`)}</div></div>
       <div class="field" id="schoolbox"><label for="ecole">Votre établissement</label><div class="input-icon">${ic('school')}<select class="input" id="ecole" name="ecole"><option value="">Chargement…</option></select></div>
         <span class="hint" id="schoolhint">Le compte est automatiquement inscrit à l’Institut de la Gombe 2.</span></div>
       <div id="newbox" hidden><div class="field"><label for="sname">Nom de votre établissement</label><div class="input-icon">${ic('landmark')}<input class="input" id="sname" name="sname" maxlength="120" placeholder="Ex. Institut Lumumba"></div></div>
