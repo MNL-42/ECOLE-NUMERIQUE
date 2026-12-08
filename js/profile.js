@@ -24,7 +24,7 @@ export async function profile(ctx) {
     <div class="page narrow">
       <section class="card col center" style="align-items:center">
         <div style="position:relative">${avatar(S.profile, 'l', S.avatar)}</div>
-        <div><h1>${S.profile?.full_name || 'Mon profil'}</h1><p class="muted">${S.user.email}</p></div>
+        <div><h1>${S.profile?.full_name || 'Mon profil'}</h1>${r === 'school_admin' ? html`<p class="muted">${S.user.email}</p>` : html`<p class="muted">Identifiant : <b>${S.profile?.login_handle || 'Chargement…'}</b></p>`}</div>
         <div class="row wrap" style="justify-content:center">${badge(roleLabel(r), 'gold')}${sc && r !== 'super' ? badge(sc.name) : ''}</div>
         ${schoolId() ? html`<label class="btn small" style="cursor:pointer">${ic('camera')}Changer ma photo<input id="photo" type="file" accept="image/jpeg,image/png,image/webp" hidden></label>` : ''}
       </section>
