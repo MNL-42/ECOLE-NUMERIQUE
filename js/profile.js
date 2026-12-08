@@ -24,7 +24,7 @@ export async function profile(ctx) {
     <div class="page narrow">
       <section class="card col center" style="align-items:center">
         <div style="position:relative">${avatar(S.profile, 'l', S.avatar)}</div>
-        <div><h1>${S.profile?.full_name || 'Mon profil'}</h1>${r === 'school_admin' ? html`<p class="muted">${S.user.email}</p>` : html`<p class="muted">Identifiant : <b>${S.profile?.login_handle || 'Chargement…'}</b></p>`}</div>
+        <div><h1>${S.profile?.full_name || 'Mon profil'}</h1>${r === 'school_admin' ? html`<p class="muted">${S.user.email}</p>` : html`<p class="muted">Identifiant : <b>${S.profile?.login_handle || 'Chargement…'}</b> <button class="btn small" id="copy-login" type="button">${ic('copy')}Copier</button></p>`}</div>
         <div class="row wrap" style="justify-content:center">${badge(roleLabel(r), 'gold')}${sc && r !== 'super' ? badge(sc.name) : ''}</div>
         ${schoolId() ? html`<label class="btn small" style="cursor:pointer">${ic('camera')}Changer ma photo<input id="photo" type="file" accept="image/jpeg,image/png,image/webp" hidden></label>` : ''}
       </section>
@@ -79,6 +79,7 @@ export async function profile(ctx) {
   const bind = () => {
     const el = ctx.el;
     el.querySelector('#copy')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(el.querySelector('.code').textContent); toast('Code copié.', 'ok'); } catch { toast('Copie impossible : recopiez le code à la main.'); } });
+    el.querySelector('#copy-login')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(S.profile?.login_handle || ''); toast('Identifiant copié.', 'ok'); } catch { toast('Recopiez votre identifiant manuellement.'); } });
     el.querySelector('#space')?.addEventListener('click', chooseSpace);
     el.querySelector('#install')?.addEventListener('click', async () => { const p = window.__installPrompt; if (!p) return; p.prompt(); await p.userChoice.catch(() => {}); window.__installPrompt = null; draw(); });
     el.querySelectorAll('[data-sv]').forEach((b) => b.addEventListener('click', () => { setSaver(b.dataset.sv); toast('Appliqué aux prochaines pages.', 'ok'); draw(); }));
