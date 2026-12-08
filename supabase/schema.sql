@@ -137,3 +137,6 @@ body.projection .foot { display: none; }
 .brand p .flag { width: 1.1667rem; height: .875rem; filter: none; margin-right: .25rem; vertical-align: -.1em; }
 .side-brand .flag { width: 1rem; height: .75rem; vertical-align: -.05em; }
 .slogan .flag { width: 1.1667rem; height: .875rem; }
+
+drop policy if exists members_insert on public.school_members;
+create policy members_insert on public.school_members for insert to authenticated with check(app.is_super() or (user_id=(select auth.uid()) and role='student' and status='active'));
