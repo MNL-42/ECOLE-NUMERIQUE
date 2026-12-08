@@ -15,7 +15,7 @@ initDisplay();
 initAvatars();
 
 const PUBLIC = ['/bienvenue', '/connexion', '/inscription', '/mot-de-passe', '/verifier-email'];
-const NO_SCHOOL = ['/rejoindre', '/nouvelle-ecole', '/attente', '/profil'];
+const NO_SCHOOL = ['/rejoindre', '/attente', '/profil'];
 const PENDING_SCHOOL = ['/ecole-attente', '/rejoindre', '/profil', '/notifications'];
 
 // Une page = un module chargé seulement quand on en a besoin (économise les données mobiles).
@@ -98,10 +98,10 @@ setGuard((p, opts) => {
   if (!r) {
     let intent = null; try { intent = JSON.parse(store.get('en.intent') || 'null'); } catch { /* ignoré */ }
     if (NO_SCHOOL.includes(p)) { if (p === '/attente' && !A.waiting().length) return '/rejoindre'; return null; }
-    return A.waiting().length ? '/attente' : intent?.newSchool ? '/nouvelle-ecole' : '/rejoindre';
+    return A.waiting().length ? '/attente' : '/rejoindre';
   }
   if (r !== 'super' && S.current?.schools?.status !== 'active') return PENDING_SCHOOL.includes(p) ? null : '/ecole-attente';
-  if (p === '/ecole-attente' || p === '/attente' || p === '/nouvelle-ecole') return home();
+  if (p === '/ecole-attente' || p === '/attente') return home();
   if (opts.roles && !opts.roles.includes(r)) return home();
   return null;
 });
