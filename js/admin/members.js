@@ -11,7 +11,7 @@ import { live } from '../live.js';
 const STATUS = { pending: ['À valider', 'warn'], active: ['Actif', 'ok'], suspended: ['Suspendu', 'bad'] };
 
 export async function members(ctx) {
-  const founderId = S.current?.schools?.created_by; const founder = founderId === S.user.id;
+  const founderId = S.current?.schools?.created_by;
   top({ title: 'Membres', back: '/gestion' });
   mount(ctx.el, html`<div class="page narrow">${skeleton(4)}</div>`);
   let rows = []; let codes = new Map(); let f = { tab: 'pending', term: '' };
@@ -31,21 +31,19 @@ export async function members(ctx) {
     if (f.term) list = list.filter((r) => (r.profiles?.full_name || '').toLowerCase().includes(f.term) || (r.email || '').toLowerCase().includes(f.term));
     const nPend = rows.filter((r) => r.status === 'pending').length;
     mount(ctx.el.querySelector('#rows'), list.length ? html`${f.tab === 'pending' && list.length > 1 ? html`<button class="btn primary block" id="all">${ic('check-check')}Tout accepter (${list.length})</button>` : ''}<div class="card"><div class="list">${list.map((r) => html`<div class="item" style="flex-wrap:wrap" data-id="${r.id}">${avatar(r.profiles, '')}<span class="grow"><strong>${r.profiles?.full_name || 'Sans nom'}</strong><span>${roleLabel(r.role)}${r.user_id === founderId ? ' · Fondateur' : ''}${r.email ? ` · ${r.email}` : ''}${r.profiles?.phone ? ` · ${r.profiles.phone}` : ''}${r.role === 'student' && codes.get(r.user_id) ? ` · code ${codes.get(r.user_id)}` : ''}</span>${r.note ? html`<span class="clamp2">« ${r.note} »</span>` : ''}</span>${badge(STATUS[r.status][0], STATUS[r.status][1])}
-      ${r.role === 'school_admin' ? (founder && r.user_id !== S.user.id ? html`<div class="row wrap" style="flex-basis:100%;justify-content:flex-end"><button class="btn small" data-act="demote">Retirer l’accès administrateur</button></div>` : '') : html`<div class="row wrap" style="flex-basis:100%;justify-content:flex-end">${founder && r.role === 'teacher' && r.status === 'active' ? html`<button class="btn small" data-act="promote">${ic('shield')}Nommer administrateur</button>` : ''}${r.status === 'pending' ? html`<button class="btn small primary" data-act="ok">${ic('check')}Accepter</button><button class="btn small outline-danger" data-act="no">Refuser</button>` : ''}
-        ${r.status === 'active' && (r.role === 'student' || r.role === 'teacher') ? html`<button class="btn small" data-act="assign">${ic('graduation-cap')}${r.role === 'student' ? 'Classe' : 'Classes et matières'}</button>` : ''}
-        ${r.status === 'active' ? html`<button class="btn small" data-act="stop">Suspendre</button>` : ''}${r.status === 'suspended' ? html`<button class="btn small" data-act="ok">Réactiver</button>` : ''}</div>`}</div>`)}</div></div>`
+      ${r.role === 'school_admin' ? '' : html`<div class="row wrap" style="flex-basis:100%;justify-content:flex-end">${r.status === 'pending' ? html`<button class="btn small primary" data-act="ok">${ic('check')}Accepter</button><button class="btn small outline-danger" data-act="no">Refuser</button>` : ''}${r.status === 'active' ? html`<select class="input" style="max-width:10rem" data-role="${r.id}" aria-label="Modifier le rôle"><option value="student" ${r.role==='student'?'selected':''}>Élève</option><option value="teacher" ${r.role==='teacher'?'selected':''}>Professeur</option><option value="parent" ${r.role==='parent'?'selected':''}>Parent</option></select>` : ''}${r.status === 'active' && (r.role === 'student' || r.role === 'teacher') ? html`<button class="btn small" data-act="assign">${ic('graduation-cap')}${r.role === 'student' ? 'Classe' : 'Classes et matières'}</button>` : ''}${r.status === 'active' ? html`<button class="btn small" data-act="stop">Suspendre</button>` : ''}${r.status === 'suspended' ? html`<button class="btn small" data-act="ok">Réactiver</button>` : ''}</div>`}</div>`)}</div></div>`
       : empty('users', f.tab === 'pending' ? 'Aucune inscription en attente' : 'Aucun membre', f.tab === 'pending' ? 'Les nouvelles demandes apparaîtront ici.' : 'Aucun résultat.'));
     ctx.el.querySelectorAll('[data-tab]').forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.tab === f.tab)); if (b.dataset.tab === 'pending') b.querySelector('.n').textContent = nPend ? ` ${nPend}` : ''; });
   };
   mount(ctx.el, html`<div class="page narrow"><h1>Membres</h1><p class="muted">Élèves et parents entrent directement. Validez ici les professeurs d’un clic.</p>
-    ${founder ? html`<button class="btn small" id="addadmin">${ic('shield')}Ajouter un administrateur</button>` : html`<p class="muted small">Seul le fondateur de l’école peut nommer des administrateurs.</p>`}
+
     <div class="input-icon">${ic('search')}<input class="input" id="s" type="search" placeholder="Rechercher un nom ou un e-mail…" aria-label="Rechercher un membre"></div>
     <div class="chips">${[['pending', 'À valider'], ['all', 'Tous'], ['student', 'Élèves'], ['teacher', 'Professeurs'], ['parent', 'Parents'], ['school_admin', 'Administrateurs'], ['suspended', 'Suspendus']].map(([k, l]) => html`<button class="chip" data-tab="${k}">${l}<span class="n"></span></button>`)}</div><div id="rows"></div></div>`);
   draw();
   const reload = async () => { try { await load(); draw(); } catch { /* ignoré */ } };
   ctx.el.querySelector('#s').addEventListener('input', debounce((e) => { f.term = e.target.value.trim().toLowerCase(); draw(); }, 150));
   ctx.el.querySelector('.chips').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) { f.tab = b.dataset.tab; draw(); } });
-  ctx.el.querySelector('#rows').addEventListener('click', async (e) => {
+  ctx.el.querySelector('#rows').addEventListener('change', async (e) => {\n    const sel=e.target.closest('[data-role]'); if(!sel)return; const target=rows.find(x=>x.id===sel.dataset.role); if(!target||target.role==='school_admin')return;\n    const {error}=await db.from('school_members').update({role:sel.value}).eq('id',target.id); if(error){toast(friendly(error),'bad');return reload();} toast('Rôle mis à jour.','ok'); reload();\n  });\n  ctx.el.querySelector('#rows').addEventListener('click', async (e) => {
     const all = e.target.closest('#all');
     if (all) return busy(all, async () => {
       const { error } = await db.from('school_members').update({ status: 'active' }).eq('school_id', schoolId()).eq('status', 'pending');
@@ -53,28 +51,11 @@ export async function members(ctx) {
     });
     const b = e.target.closest('[data-act]'); if (!b) return; const r = rows.find((x) => x.id === b.closest('[data-id]').dataset.id); const act = b.dataset.act;
     if (act === 'assign') return assign(r);
-    if (act === 'promote' || act === 'demote') {
-      const up = act === 'promote'; const nm = r.profiles?.full_name || 'Cette personne';
-      if (!(await confirmBox({ title: up ? 'Nommer administrateur ?' : 'Retirer l’accès administrateur ?', text: up ? `${nm} pourra gérer toute l’école : membres, classes, annonces et paramètres.` : `${nm} redeviendra simple professeur.`, ok: up ? 'Nommer' : 'Retirer', danger: !up }))) return;
-      return busy(b, async () => { const { error } = await db.rpc('set_member_role', { member: r.id, new_role: up ? 'school_admin' : 'teacher' }); if (error) return toast(friendly(error), 'bad'); toast(up ? 'Administrateur nommé.' : 'Accès administrateur retiré.', 'ok'); reload(); });
-    }
     if (act === 'no' && !(await confirmBox({ title: 'Refuser cette inscription ?', text: `${r.profiles?.full_name || 'Cette personne'} devra refaire sa demande.`, ok: 'Refuser', danger: true }))) return;
     if (act === 'stop' && !(await confirmBox({ title: 'Suspendre ce compte ?', text: 'La personne ne pourra plus accéder à l’établissement. Ses données sont conservées.', ok: 'Suspendre', danger: true }))) return;
     await busy(b, async () => {
       const { error } = act === 'no' ? await db.from('school_members').delete().eq('id', r.id) : await db.from('school_members').update({ status: act === 'stop' ? 'suspended' : 'active' }).eq('id', r.id);
       if (error) return toast(friendly(error), 'bad'); toast(act === 'ok' ? 'Compte activé.' : act === 'no' ? 'Demande refusée.' : 'Compte suspendu.', 'ok'); reload();
-    });
-  });
-  ctx.el.querySelector('#addadmin')?.addEventListener('click', () => {
-    const s = sheet(html`<h2>Ajouter un administrateur</h2><p class="muted small">La personne doit déjà avoir un compte (l’inscription prend une minute). Saisissez l’adresse e-mail de son compte : elle gérera l’école avec vous.</p>
-      <form class="form" id="fa" novalidate><div class="field"><label for="ae">Adresse e-mail</label><input class="input" id="ae" name="email" type="email" autocomplete="off" inputmode="email" required></div>
-      <div class="row wrap" style="justify-content:flex-end"><button type="button" class="btn" data-close>Annuler</button><button class="btn primary" type="submit">Ajouter</button></div></form>`);
-    s.el.querySelector('#fa').addEventListener('submit', async (e) => {
-      e.preventDefault(); const email = e.target.elements.email.value.trim(); if (!email) return;
-      await busy(e.target.querySelector('[type=submit]'), async () => {
-        const { error } = await db.rpc('add_school_admin', { school: schoolId(), admin_email: email });
-        if (error) return toast(friendly(error), 'bad'); toast('Administrateur ajouté.', 'ok'); s.close(); reload();
-      });
     });
   });
   ctx.onLeave(live('school_members', `school_id=eq.${schoolId()}`, reload, { poll: 30000 }));
