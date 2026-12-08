@@ -9,14 +9,14 @@ const cats=[['journal','Journal scolaire'],['culture','Culture'],['sport','Sport
 const urlFor=p=>p?db.storage.from('radio-ombosco').getPublicUrl(p).data.publicUrl:'';
 
 export async function list(ctx){
-  top({title:'Radio d’Ombosco'});
+  top({title:'Radio DON BOSCO'});
   mount(ctx.el,html`<div class="page">${skeleton(3)}</div>`);
   let rows=[];
   const load=async()=>{const {data,error}=await db.from('radio_episodes').select('*').eq('school_id',schoolId()).order('created_at',{ascending:false}).limit(100);if(error)throw error;rows=data||[];};
   try{await load();}catch(e){return mount(ctx.el,html`<div class="page">${empty('radio','Radio indisponible',friendly(e))}</div>`);}
   if(!ctx.alive())return;
   mount(ctx.el,html`<div class="page">
-    <div class="section-title"><div><h1>Radio d’Ombosco</h1><p class="muted">Le journal de l’école, les chroniques et les voix des élèves.</p></div>${staff()?html`<button class="btn primary small" id="add">${ic('plus')}Publier</button>`:''}</div>
+    <div class="section-title"><div><h1>Radio DON BOSCO</h1><p class="muted">Le journal de l’école, les chroniques et les voix des élèves.</p></div>${staff()?html`<button class="btn primary small" id="add">${ic('plus')}Publier</button>`:''}</div>
     <div class="card gold row"><span class="icobox c-or">${ic('radio')}</span><div class="grow"><b>Rendez-vous du samedi</b><p class="small muted">Les élèves racontent la vie de l’établissement et les nouvelles de la semaine.</p></div></div>
     <div id="episodes"></div></div>`);
   const draw=()=>mount(ctx.el.querySelector('#episodes'),rows.length?html`<div class="grid auto">${rows.map(r=>{const u=urlFor(r.media_path);return html`<article class="card col">
