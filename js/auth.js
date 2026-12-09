@@ -101,10 +101,9 @@ export function switchMode(mode) {
 }
 
 // ---------- Actions de compte ----------
-const internalEmail = (handle) => `${String(handle).trim().toLowerCase()}@accounts.ecole-numerique.invalid`;
-
 export async function signIn(identifier, password) {
   const value = String(identifier || '').trim();
+  if (!value) throw new Error('identifiants_invalides');
   if (value.includes('@')) {
     const { error } = await db.auth.signInWithPassword({ email: value.toLowerCase(), password });
     if (error) throw error;
@@ -116,35 +115,25 @@ export async function signIn(identifier, password) {
   const { error: sessionError } = await db.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token });
   if (sessionError) throw sessionError;
 }
-// Compte créé et confirmé tout de suite par la fonction « inscription » ; repli sur l'inscription classique si elle est indisponible.
-async function createAccount(body) {
-  const { error } = await db.functions.invoke('inscription', { body });
-  if (!error) return true;
-  const res = error.context; const st = res?.status;
-  if (st === 409) throw new Error('user_already_exists');
-  if (st === 422 || st === 400) { const j = await res.json().catch(() => ({})); throw new Error(j.code || 'creation_impossible'); }
-  return false;
-}
-const makeHandle = (name) => {
-  const base = String(name).normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '').slice(0, 22) || 'membre';
-  return base + '.' + crypto.randomUUID().replace(/-/g, '').slice(0, 7);
-};
 
-export async function signUp({ password, full_name, requested_role = 'student', requested_details = '' }) {
+// La fonction serveur génère l'identifiant, crée le compte et l'enregistre avant de répondre.
+export async function signUp({ nom, postnom, prenom, password, requested_role = 'student', details = '' }) {
   const requested = ['student', 'teacher', 'parent'].includes(requested_role) ? requested_role : 'student';
-  const login_handle = makeHandle(full_name);
-  const email = internalEmail(login_handle);
-  const done = await createAccount({ email, password, full_name, requested_role: requested });
-  if (!done) throw new Error('creation_impossible');
-  await signIn(login_handle, password);
-  const { data: current } = await db.auth.getUser();
-  if (!current?.user?.id) throw new Error('connexion_impossible');
-  const { error } = await db.from('profiles').update({
-    login_handle,
-    requested_details: String(requested_details || '').trim().slice(0, 500)
-  }).eq('id', current.user.id);
-  if (error) throw error;
-  return { loginHandle: login_handle };
+  const { data, error } = await db.functions.invoke('creer-compte', {
+    body: { nom, postnom, prenom, password, requested_role: requested, details }
+  });
+  if (error) {
+    const status = error.context?.status;
+    if (status === 409) throw new Error('identifiant_deja_utilise');
+    if (status === 422) {
+      const payload = await error.context?.json?.().catch(() => ({}));
+      throw new Error(payload?.code || 'inscription_invalide');
+    }
+    throw new Error('creation_impossible');
+  }
+  if (!data?.ok || !data?.identifiant) throw new Error(data?.code || 'creation_impossible');
+  await signIn(data.identifiant, password);
+  return { loginHandle: data.identifiant, role: data.role, status: data.statut };
 }
 export async function resendConfirmation(email) {
   const { error } = await db.auth.resend({ type: 'signup', email, options: { emailRedirectTo: origin() } });
