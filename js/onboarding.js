@@ -86,7 +86,7 @@ export async function signup(ctx) {
     ${banner('classe_souriante')}
     <p class="card muted small">Manassé Ntambwa est l’unique administrateur de l’Institut de la Gombe 2. Choisissez votre profil : les demandes de professeur et de parent doivent être validées par l’administration.</p>
     <form class="form card" id="f" novalidate>
-      <div class="grid c2"><div class="field"><label for="prenom">Prénom</label><input class="input" id="prenom" name="prenom" autocomplete="given-name" required maxlength="40"></div><div class="field"><label for="nom">Nom</label><input class="input" id="nom" name="nom" autocomplete="family-name" required maxlength="40"></div></div>
+      <div class="grid c2"><div class="field"><label for="nom">Nom</label><input class="input" id="nom" name="nom" autocomplete="family-name" required maxlength="40"></div><div class="field"><label for="postnom">Post-nom</label><input class="input" id="postnom" name="postnom" required maxlength="40"></div></div><div class="field"><label for="prenom">Prénom</label><input class="input" id="prenom" name="prenom" autocomplete="given-name" required maxlength="40"></div>
       <div class="field" id="detailsbox" hidden><label for="details" id="detailslabel">Précisions</label><textarea class="input" id="details" name="details" rows="2" maxlength="500" placeholder=""></textarea><span class="hint" id="detailshint"></span></div>
       ${pwField('password', 'Mot de passe (8 caractères minimum)', 'new-password')}
       <div class="field"><span class="label">Vous êtes</span>
@@ -117,7 +117,7 @@ export async function signup(ctx) {
   f.addEventListener('submit', async (e) => {
     e.preventDefault(); clearErrors(f);
     const d = formData(f); let bad = false;
-    if (!(d.prenom || '').trim() || !(d.nom || '').trim()) { setFieldError(f, 'prenom', 'Saisissez votre prénom et votre nom.'); bad = true; }
+    if (!(d.nom || '').trim() || !(d.postnom || '').trim() || !(d.prenom || '').trim()) { setFieldError(f, 'nom', 'Saisissez le nom, le post-nom et le prénom.'); bad = true; }
     if (d.role !== 'parent' && !(d.details || '').trim()) { setFieldError(f, 'details', d.role === 'teacher' ? 'Indiquez les matières que vous enseignez.' : 'Indiquez votre classe.'); bad = true; }
     if ((d.password || '').length < 8) { setFieldError(f, 'password', 'Au moins 8 caractères.'); bad = true; }
     if (d.role !== 'school_admin' && !d.ecole) { setFieldError(f, 'ecole', 'Choisissez votre établissement.'); bad = true; }
@@ -125,8 +125,8 @@ export async function signup(ctx) {
     await busy(f.querySelector('[type=submit]'), async () => {
       try {
         store.set('en.intent', JSON.stringify({ school: d.ecole, role: d.role }));
-        const { loginHandle } = await A.signUp({ password: d.password, full_name: `${d.prenom.trim()} ${d.nom.trim()}`, requested_role: d.role, requested_details: d.details || '' });
-        toast(`Compte créé. Votre identifiant est : ${loginHandle} — conservez-le pour vous connecter sur vos autres appareils.`, 'ok');
+        const { loginHandle, status } = await A.signUp({ nom: d.nom, postnom: d.postnom, prenom: d.prenom, password: d.password, requested_role: d.role, details: d.details || '' });
+        toast(`Compte créé. Identifiant : ${loginHandle}. Conservez-le pour vous connecter sur vos autres appareils.${status === 'pending' ? ' Votre demande attend la validation de l’administrateur.' : ''}`, 'ok');
       } catch (err) {
         store.set('en.intent', null);
         toast(friendly(err), 'bad');
