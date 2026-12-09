@@ -1,5 +1,12 @@
 // Traduction des erreurs techniques en messages simples pour les utilisateurs.
 const CODES = {
+  identifiants_invalides: 'Identifiant ou mot de passe incorrect.',
+  identifiant_deja_utilise: 'Cet identifiant est déjà pris. Réessayez avec un autre nom ou prénom.',
+  inscription_invalide: 'Vérifiez le nom, le post-nom, le prénom et le mot de passe.',
+  nom_invalide: 'Saisissez un nom valide.',
+  postnom_invalide: 'Saisissez un post-nom valide.',
+  prenom_invalide: 'Saisissez un prénom valide.',
+  mot_de_passe_invalide: 'Le mot de passe doit contenir au moins 8 caractères.',
   ecole_indisponible: 'Cet établissement n’accepte pas encore d’inscriptions.',
   demande_deja_en_cours: 'Vous avez déjà une demande d’établissement en attente de validation.',
   non_connecte: 'Votre session a expiré. Reconnectez-vous.',
@@ -37,7 +44,7 @@ export function friendly(e, fallback = 'Une erreur est survenue. Réessayez dans
   if (hit) return CODES[hit];
   const code = e.code || e.status;
   if (isNetworkError(e)) return 'Pas de connexion pour le moment. Vos données sont conservées, réessayez quand le réseau revient.';
-  if (/Invalid login credentials/i.test(raw)) return 'Adresse e-mail ou mot de passe incorrect.';
+  if (/Invalid login credentials/i.test(raw)) return 'Identifiant ou mot de passe incorrect.';
   if (/Email not confirmed/i.test(raw)) return 'Confirmez d’abord votre adresse e-mail grâce au lien reçu dans votre messagerie.';
   if (/email_invalide/.test(raw)) return 'Cette adresse e-mail n’est pas valide.';
   if (/mot_de_passe_invalide/.test(raw)) return 'Le mot de passe doit contenir au moins 8 caractères.';
