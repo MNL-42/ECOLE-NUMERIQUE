@@ -44,7 +44,7 @@ export async function login(ctx) {
       <div class="field"><label for="email">Identifiant ou adresse e-mail</label><div class="input-icon">${ic('user')}<input class="input" id="email" name="email" type="text" autocomplete="username" required placeholder="Votre identifiant"></div></div>
       ${pwField()}
       <button class="btn primary block" type="submit">Se connecter</button>
-      <a class="small center" href="#/mot-de-passe">Mot de passe oublié ?</a>
+      <p class="small center muted">Mot de passe oublié ? Contactez l’administration avec votre identifiant.</p>
     </form>
     <p class="center muted">Pas encore de compte ? <a href="#/inscription"><b>S’inscrire</b></a></p>
     <p class="slogan"><b>Le numérique au service de l’éducation.</b></p>`));
