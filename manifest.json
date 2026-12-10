@@ -1,7 +1,7 @@
 {
-  "name": "École Numérique — Institut de la Gombe 2",
-  "short_name": "École Numérique",
-  "description": "Le numérique au service de l’éducation.",
+  "name": "École Intelligente — Institut de la Gombe 2",
+  "short_name": "École Intelligente",
+  "description": "Une école connectée pour apprendre, communiquer et suivre la vie scolaire.",
   "lang": "fr",
   "id": "./",
   "start_url": "./",
@@ -10,45 +10,13 @@
   "orientation": "any",
   "background_color": "#06111F",
   "theme_color": "#06111F",
-  "categories": [
-    "education"
-  ],
+  "categories": ["education"],
   "icons": [
-    {
-      "src": "assets/icons/logo.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
-    },
-    {
-      "src": "assets/icons/logo.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "maskable"
-    }
+    {"src": "assets/icons/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"},
+    {"src": "assets/icons/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable"}
   ],
   "shortcuts": [
-    {
-      "name": "Bibliothèque",
-      "url": "./#/bibliotheque",
-      "icons": [
-        {
-          "src": "assets/icons/logo.svg",
-          "sizes": "any",
-          "type": "image/svg+xml"
-        }
-      ]
-    },
-    {
-      "name": "Radio DON BOSCO",
-      "url": "./#/radio",
-      "icons": [
-        {
-          "src": "assets/icons/logo.svg",
-          "sizes": "any",
-          "type": "image/svg+xml"
-        }
-      ]
-    }
+    {"name": "Bibliothèque", "url": "./#/bibliotheque", "icons": [{"src": "assets/icons/logo.svg", "sizes": "any", "type": "image/svg+xml"}]},
+    {"name": "Radio DON BOSCO", "url": "./#/radio", "icons": [{"src": "assets/icons/logo.svg", "sizes": "any", "type": "image/svg+xml"}]}
   ]
 }
