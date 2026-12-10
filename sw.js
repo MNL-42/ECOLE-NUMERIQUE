@@ -1,4 +1,4 @@
-const VERSION='en-v6',IMAGES='en-images',CORE=[
+const VERSION='en-v7',IMAGES='en-images',CORE=[
   "assets/icons/drc-flag.svg",
   "assets/icons/favicon.svg",
   "assets/icons/logo.svg",
